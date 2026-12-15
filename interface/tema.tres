@@ -1,0 +1,227 @@
+[gd_resource type="Theme" format=3 uid="uid://yoymr2ovxe2r"]
+
+[ext_resource type="FontFile" path="res://interface/fontes/OpenSans-Semibold.tres" id="fonte"]
+[ext_resource type="Texture2D" uid="uid://vfxlpl8hi0nr" path="res://interface/icones/seletor.svg" id="seletor"]
+[ext_resource type="FontFile" path="res://interface/fontes/OpenSans-ExtraBold.tres" id="titulo"]
+
+[sub_resource type="StyleBoxFlat" id="Rodape"]
+content_margin_left = 30.0
+content_margin_top = 2.0
+content_margin_right = 30.0
+content_margin_bottom = 0.0
+bg_color = Color(0.1176, 0.0706, 0.1843, 1)
+border_width_top = 2
+border_color = Color(0.3882, 0.251, 0.4314, 1)
+
+[sub_resource type="StyleBoxFlat" id="Topo"]
+content_margin_left = 24.0
+content_margin_top = 0.0
+content_margin_right = 24.0
+content_margin_bottom = 2.0
+bg_color = Color(0.1294, 0.0784, 0.2, 1)
+border_width_bottom = 2
+border_color = Color(0.3961, 0.251, 0.4314, 1)
+
+[sub_resource type="StyleBoxFlat" id="Hover"]
+content_margin_left = 16.0
+content_margin_top = 0.0
+content_margin_right = 16.0
+content_margin_bottom = 0.0
+bg_color = Color(0.3216, 0.2118, 0.4314, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.7294, 0.549, 0.8157, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="Pressed"]
+content_margin_left = 16.0
+content_margin_top = 0.0
+content_margin_right = 16.0
+content_margin_bottom = 0.0
+bg_color = Color(0.3333, 0.2, 0.349, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.7647, 0.4627, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="Normal"]
+content_margin_left = 16.0
+content_margin_top = 0.0
+content_margin_right = 16.0
+content_margin_bottom = 0.0
+bg_color = Color(0.2314, 0.149, 0.3216, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.4745, 0.3373, 0.5569, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="Cartao"]
+content_margin_left = 46.0
+content_margin_top = 30.0
+content_margin_right = 46.0
+content_margin_bottom = 40.0
+bg_color = Color(0.1686, 0.1059, 0.251, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.6078, 0.4431, 0.6157, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+shadow_color = Color(0.0471, 0.0157, 0.1059, 0.4)
+shadow_size = 12
+shadow_offset = Vector2(0, 8)
+
+[sub_resource type="StyleBoxFlat" id="Ativo"]
+content_margin_left = 0.0
+content_margin_top = 4.0
+content_margin_right = 0.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 0.7412, 0.3843, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="Trilho"]
+content_margin_left = 0.0
+content_margin_top = 4.0
+content_margin_right = 0.0
+content_margin_bottom = 4.0
+bg_color = Color(0.4, 0.2824, 0.4667, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="Iluminado"]
+content_margin_left = 12.0
+content_margin_top = 0.0
+content_margin_right = 12.0
+content_margin_bottom = 0.0
+bg_color = Color(1, 0.898, 0.6353, 1)
+border_width_bottom = 3
+border_color = Color(0.9529, 0.6235, 0.3294, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="Destaque"]
+content_margin_left = 12.0
+content_margin_top = 0.0
+content_margin_right = 12.0
+content_margin_bottom = 0.0
+bg_color = Color(1, 0.7922, 0.4392, 1)
+border_width_bottom = 3
+border_color = Color(0.8549, 0.5294, 0.2824, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="Pressionado"]
+content_margin_left = 12.0
+content_margin_top = 0.0
+content_margin_right = 12.0
+content_margin_bottom = 0.0
+bg_color = Color(0.9373, 0.6667, 0.3373, 1)
+border_width_bottom = 2
+border_color = Color(0.8431, 0.5294, 0.2706, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="Tecla"]
+content_margin_left = 11.0
+content_margin_top = 3.0
+content_margin_right = 11.0
+content_margin_bottom = 4.0
+bg_color = Color(0.2235, 0.1412, 0.302, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.4392, 0.3255, 0.5137, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="Dica"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.2235, 0.1412, 0.302, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4392, 0.3255, 0.5137, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[resource]
+default_font = ExtResource("fonte")
+default_font_size = 22
+BarraInferior/base_type = &"PanelContainer"
+BarraInferior/styles/panel = SubResource("Rodape")
+BarraSuperior/base_type = &"PanelContainer"
+BarraSuperior/styles/panel = SubResource("Topo")
+Button/colors/font_color = Color(1, 0.95, 1, 1)
+Button/colors/font_hover_pressed_color = Color(1, 0.84, 0.55, 1)
+Button/colors/font_pressed_color = Color(1, 0.84, 0.55, 1)
+Button/colors/icon_hover_pressed_color = Color(1, 0.8, 0.42, 1)
+Button/colors/icon_pressed_color = Color(1, 0.8, 0.42, 1)
+Button/constants/h_separation = 10
+Button/styles/hover = SubResource("Hover")
+Button/styles/hover_pressed = SubResource("Pressed")
+Button/styles/normal = SubResource("Normal")
+Button/styles/pressed = SubResource("Pressed")
+Cartao/base_type = &"PanelContainer"
+Cartao/styles/panel = SubResource("Cartao")
+HSlider/icons/grabber = ExtResource("seletor")
+HSlider/icons/grabber_highlight = ExtResource("seletor")
+HSlider/styles/grabber_area = SubResource("Ativo")
+HSlider/styles/grabber_area_highlight = SubResource("Ativo")
+HSlider/styles/slider = SubResource("Trilho")
+Label/colors/font_color = Color(0.84, 0.78, 0.9, 1)
+Principal/base_type = &"Button"
+Principal/colors/font_color = Color(0.2, 0.09, 0.21, 1)
+Principal/colors/font_focus_color = Color(0.2, 0.09, 0.21, 1)
+Principal/colors/font_hover_color = Color(0.2, 0.09, 0.21, 1)
+Principal/colors/font_pressed_color = Color(0.2, 0.09, 0.21, 1)
+Principal/styles/hover = SubResource("Iluminado")
+Principal/styles/normal = SubResource("Destaque")
+Principal/styles/pressed = SubResource("Pressionado")
+Tecla/base_type = &"Label"
+Tecla/colors/font_color = Color(1, 0.95, 1, 1)
+Tecla/font_sizes/font_size = 19
+Tecla/styles/normal = SubResource("Tecla")
+Titulo/base_type = &"Label"
+Titulo/colors/font_color = Color(1, 0.96, 0.92, 1)
+Titulo/font_sizes/font_size = 34
+Titulo/fonts/font = ExtResource("titulo")
+TooltipLabel/font_sizes/font_size = 18
+TooltipPanel/styles/panel = SubResource("Dica")

@@ -1,0 +1,32 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://mundo/laboratorio.tscn" id="1_mundo"]
+[ext_resource type="PackedScene" path="res://personagem/besouro.tscn" id="2_besouro"]
+[ext_resource type="Script" path="res://principal.gd" id="3_jogo"]
+[ext_resource type="Script" path="res://mundo/mostrar_colisoes.gd" id="4_formas"]
+[ext_resource type="PackedScene" path="res://interface/painel.tscn" id="5_painel"]
+
+[node name="Principal" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("3_jogo")
+
+[node name="Laboratorio" parent="." instance=ExtResource("1_mundo")]
+
+[node name="Besouro" parent="." instance=ExtResource("2_besouro")]
+position = Vector2(1412, 555)
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(1412, 544)
+limit_left = 0
+limit_top = 0
+limit_right = 2823
+limit_bottom = 1088
+
+[node name="MostrarColisoes" type="Node2D" parent="." node_paths=PackedStringArray("obstaculos", "pes")]
+z_index = 2
+visible = false
+script = ExtResource("4_formas")
+obstaculos = NodePath("../Laboratorio/Obstaculos")
+pes = NodePath("../Besouro/Colisao")
+
+[node name="Painel" parent="." instance=ExtResource("5_painel")]

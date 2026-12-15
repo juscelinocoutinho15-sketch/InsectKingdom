@@ -1,0 +1,377 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://interface/tema.tres" id="tema"]
+[ext_resource type="Script" path="res://interface/painel.gd" id="painel"]
+[ext_resource type="Script" path="res://interface/direcional.gd" id="direcional"]
+[ext_resource type="Texture2D" path="res://interface/icones/emblema.svg" id="emblema"]
+[ext_resource type="Texture2D" path="res://interface/icones/colisoes.svg" id="colisoes"]
+[ext_resource type="Texture2D" path="res://interface/icones/reiniciar.svg" id="reiniciar"]
+[ext_resource type="Texture2D" path="res://interface/icones/tela_cheia.svg" id="tela_cheia"]
+[ext_resource type="Texture2D" path="res://interface/icones/ritmo.svg" id="ritmo"]
+[ext_resource type="Texture2D" path="res://interface/icones/pausa.svg" id="pausa"]
+[ext_resource type="Texture2D" path="res://interface/icones/continuar.svg" id="continuar"]
+[ext_resource type="Texture2D" path="res://interface/icones/rumo.svg" id="rumo"]
+[ext_resource type="Texture2D" path="res://interface/icones/losango.svg" id="losango"]
+
+[node name="Painel" type="CanvasLayer"]
+process_mode = 3
+script = ExtResource("painel")
+
+[node name="Quadro" type="Control" parent="."]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -836.0
+offset_top = -544.0
+offset_right = 836.0
+offset_bottom = 544.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("tema")
+
+[node name="Topo" type="PanelContainer" parent="Quadro"]
+theme_type_variation = &"BarraSuperior"
+layout_mode = 0
+offset_right = 1672.0
+offset_bottom = 84.0
+
+[node name="Linha" type="HBoxContainer" parent="Quadro/Topo"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Emblema" type="TextureRect" parent="Quadro/Topo/Linha"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("emblema")
+
+[node name="Titulo" type="HBoxContainer" parent="Quadro/Topo/Linha"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Insect" type="Label" parent="Quadro/Topo/Linha/Titulo"]
+layout_mode = 2
+theme_type_variation = &"Titulo"
+size_flags_vertical = 4
+text = "INSECT"
+
+[node name="Kingdom" type="Label" parent="Quadro/Topo/Linha/Titulo"]
+layout_mode = 2
+theme_type_variation = &"Titulo"
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(1.0000, 0.7961, 0.4392, 1.0000)
+text = "KINGDOM"
+
+[node name="Espaco" type="Control" parent="Quadro/Topo/Linha"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Cadencia" type="HBoxContainer" parent="Quadro/Topo/Linha"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Onda" type="TextureRect" parent="Quadro/Topo/Linha/Cadencia"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("ritmo")
+modulate = Color(0.7804, 0.6471, 0.8706, 1.0000)
+
+[node name="Legenda" type="Label" parent="Quadro/Topo/Linha/Cadencia"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.9333, 0.8784, 0.9843, 1.0000)
+text = "Ritmo"
+
+[node name="Ritmo" type="HSlider" parent="Quadro/Topo/Linha/Cadencia"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(174, 50)
+size_flags_vertical = 4
+tooltip_text = "Muda o ritmo da caminhada sem alterar a velocidade."
+focus_mode = 0
+mouse_default_cursor_shape = 2
+min_value = 0.65
+max_value = 1.5
+step = 0.05
+value = 1.0
+
+[node name="Fator" type="Label" parent="Quadro/Topo/Linha/Cadencia"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(1.0000, 0.8000, 0.4471, 1.0000)
+custom_minimum_size = Vector2(80, 0)
+text = "1,00×"
+
+[node name="Separador" type="Control" parent="Quadro/Topo/Linha"]
+layout_mode = 2
+custom_minimum_size = Vector2(6, 0)
+
+[node name="Colisoes" type="Button" parent="Quadro/Topo/Linha"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(164, 52)
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "Exibir ou ocultar as colisões (F2)"
+icon = ExtResource("colisoes")
+text = "Colisões"
+toggle_mode = true
+
+[node name="Reiniciar" type="Button" parent="Quadro/Topo/Linha"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(165, 52)
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "Voltar ao ponto inicial (R)"
+icon = ExtResource("reiniciar")
+text = "Reiniciar"
+
+[node name="TelaCheia" type="Button" parent="Quadro/Topo/Linha"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(60, 52)
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "Tela cheia (F11)"
+icon = ExtResource("tela_cheia")
+icon_alignment = 1
+
+[node name="Pausar" type="Button" parent="Quadro/Topo/Linha"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Principal"
+custom_minimum_size = Vector2(60, 52)
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "Pausar (Esc)"
+icon = ExtResource("pausa")
+icon_alignment = 1
+
+[node name="Rodape" type="PanelContainer" parent="Quadro"]
+theme_type_variation = &"BarraInferior"
+layout_mode = 0
+offset_top = 1025.0
+offset_right = 1672.0
+offset_bottom = 1088.0
+
+[node name="Linha" type="HBoxContainer" parent="Quadro/Rodape"]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="Atalhos" type="HBoxContainer" parent="Quadro/Rodape/Linha"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 27
+
+[node name="Movimento" type="HBoxContainer" parent="Quadro/Rodape/Linha/Atalhos"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Letras" type="Label" parent="Quadro/Rodape/Linha/Atalhos/Movimento"]
+layout_mode = 2
+theme_type_variation = &"Tecla"
+size_flags_vertical = 4
+text = "W A S D"
+
+[node name="Alternativa" type="Label" parent="Quadro/Rodape/Linha/Atalhos/Movimento"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 20
+text = "ou"
+
+[node name="Setas" type="Label" parent="Quadro/Rodape/Linha/Atalhos/Movimento"]
+layout_mode = 2
+theme_type_variation = &"Tecla"
+size_flags_vertical = 4
+text = "← ↑ ↓ →"
+
+[node name="Mover" type="Label" parent="Quadro/Rodape/Linha/Atalhos/Movimento"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 21
+text = "Mover"
+
+[node name="Pausa" type="HBoxContainer" parent="Quadro/Rodape/Linha/Atalhos"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Tecla" type="Label" parent="Quadro/Rodape/Linha/Atalhos/Pausa"]
+layout_mode = 2
+theme_type_variation = &"Tecla"
+size_flags_vertical = 4
+text = "Esc"
+
+[node name="Acao" type="Label" parent="Quadro/Rodape/Linha/Atalhos/Pausa"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 21
+text = "Pausar"
+
+[node name="VerColisoes" type="HBoxContainer" parent="Quadro/Rodape/Linha/Atalhos"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Tecla" type="Label" parent="Quadro/Rodape/Linha/Atalhos/VerColisoes"]
+layout_mode = 2
+theme_type_variation = &"Tecla"
+size_flags_vertical = 4
+text = "F2"
+
+[node name="Acao" type="Label" parent="Quadro/Rodape/Linha/Atalhos/VerColisoes"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 21
+text = "Colisões"
+
+[node name="Janela" type="HBoxContainer" parent="Quadro/Rodape/Linha/Atalhos"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Tecla" type="Label" parent="Quadro/Rodape/Linha/Atalhos/Janela"]
+layout_mode = 2
+theme_type_variation = &"Tecla"
+size_flags_vertical = 4
+text = "F11"
+
+[node name="Acao" type="Label" parent="Quadro/Rodape/Linha/Atalhos/Janela"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 21
+text = "Tela cheia"
+
+[node name="AjudaToque" type="Label" parent="Quadro/Rodape/Linha"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+visible = false
+text = "Arraste o direcional para mover."
+
+[node name="Espaco" type="Control" parent="Quadro/Rodape/Linha"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Rumo" type="TextureRect" parent="Quadro/Rodape/Linha"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("rumo")
+pivot_offset = Vector2(11, 11)
+
+[node name="Direcao" type="Label" parent="Quadro/Rodape/Linha"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(1.0000, 0.8118, 0.5098, 1.0000)
+text = "Sudeste"
+
+[node name="Separador" type="TextureRect" parent="Quadro/Rodape/Linha"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("losango")
+
+[node name="Estado" type="Label" parent="Quadro/Rodape/Linha"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.9725, 0.9333, 1.0000, 1.0000)
+text = "Repouso"
+
+[node name="Contador" type="Label" parent="Quadro/Rodape/Linha"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.7765, 0.6863, 0.8588, 1.0000)
+theme_override_font_sizes/font_size = 21
+custom_minimum_size = Vector2(77, 0)
+horizontal_alignment = 2
+text = "01 / 24"
+
+[node name="Direcional" type="Control" parent="Quadro"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 74.0
+offset_top = 683.0
+offset_right = 354.0
+offset_bottom = 963.0
+mouse_filter = 2
+script = ExtResource("direcional")
+
+[node name="Pausa" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0784, 0.0431, 0.1333, 0.7882)
+theme = ExtResource("tema")
+
+[node name="Centro" type="CenterContainer" parent="Pausa"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Menu" type="PanelContainer" parent="Pausa/Centro"]
+layout_mode = 2
+theme_type_variation = &"Cartao"
+
+[node name="Itens" type="VBoxContainer" parent="Pausa/Centro/Menu"]
+layout_mode = 2
+theme_override_constants/separation = 22
+
+[node name="Emblema" type="TextureRect" parent="Pausa/Centro/Menu/Itens"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("emblema")
+size_flags_horizontal = 4
+
+[node name="Titulo" type="Label" parent="Pausa/Centro/Menu/Itens"]
+layout_mode = 2
+theme_type_variation = &"Titulo"
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 40
+horizontal_alignment = 1
+text = "Jogo pausado"
+
+[node name="Continuar" type="Button" parent="Pausa/Centro/Menu/Itens"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Principal"
+custom_minimum_size = Vector2(340, 62)
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "Voltar ao jogo (Esc)"
+icon = ExtResource("continuar")
+text = "Continuar"
+
+[node name="ReiniciarPausa" type="Button" parent="Pausa/Centro/Menu/Itens"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(340, 62)
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "Voltar ao ponto inicial (R)"
+icon = ExtResource("reiniciar")
+text = "Reiniciar"

@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://dnhf4wsr0n20h"]
+
+[ext_resource type="Script" uid="uid://b2ndiplk3m7d2" path="res://personagem/besouro.gd" id="1_besouro"]
+[ext_resource type="SpriteFrames" path="res://personagem/animacoes.tres" id="2_animacoes"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_pes"]
+radius = 16.0
+height = 60.0
+
+[node name="Besouro" type="CharacterBody2D" unique_id=1842500817]
+collision_layer = 2
+motion_mode = 1
+script = ExtResource("1_besouro")
+
+[node name="Animacao" type="AnimatedSprite2D" parent="." unique_id=14786924]
+texture_filter = 4
+position = Vector2(0, 0)
+scale = Vector2(0.46, 0.46)
+sprite_frames = ExtResource("2_animacoes")
+animation = &"repouso_diagonal"
+offset = Vector2(0, -134)
+
+[node name="Colisao" type="CollisionShape2D" parent="." unique_id=149494759]
+rotation = 1.5707964
+shape = SubResource("CapsuleShape2D_pes")
+

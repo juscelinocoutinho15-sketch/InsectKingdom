@@ -1,0 +1,281 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://arte/besouro_novo.png" id="1"]
+
+[ext_resource type="Texture2D" path="res://arte/transicoes.png" id="2"]
+
+[sub_resource type="AtlasTexture" id="pose_0_0"]
+atlas = ExtResource("1")
+region = Rect2(31, 0, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_0_1"]
+atlas = ExtResource("1")
+region = Rect2(293, 0, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_0_2"]
+atlas = ExtResource("1")
+region = Rect2(528, 0, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_0_3"]
+atlas = ExtResource("1")
+region = Rect2(771, 0, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_0_4"]
+atlas = ExtResource("1")
+region = Rect2(1012, 0, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_1_0"]
+atlas = ExtResource("1")
+region = Rect2(24, 308, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_1_1"]
+atlas = ExtResource("1")
+region = Rect2(284, 308, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_1_2"]
+atlas = ExtResource("1")
+region = Rect2(521, 308, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_1_3"]
+atlas = ExtResource("1")
+region = Rect2(771, 308, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_1_4"]
+atlas = ExtResource("1")
+region = Rect2(1013, 308, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_2_0"]
+atlas = ExtResource("1")
+region = Rect2(29, 614, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_2_1"]
+atlas = ExtResource("1")
+region = Rect2(282, 614, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_2_2"]
+atlas = ExtResource("1")
+region = Rect2(523, 614, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_2_3"]
+atlas = ExtResource("1")
+region = Rect2(768, 614, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_2_4"]
+atlas = ExtResource("1")
+region = Rect2(1011, 614, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_3_0"]
+atlas = ExtResource("1")
+region = Rect2(28, 942, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_3_1"]
+atlas = ExtResource("1")
+region = Rect2(278, 942, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_3_2"]
+atlas = ExtResource("1")
+region = Rect2(521, 942, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_3_3"]
+atlas = ExtResource("1")
+region = Rect2(769, 942, 232, 296)
+
+[sub_resource type="AtlasTexture" id="pose_3_4"]
+atlas = ExtResource("1")
+region = Rect2(1013, 942, 232, 296)
+
+
+[sub_resource type="AtlasTexture" id="meio_0_0"]
+atlas = ExtResource("2")
+region = Rect2(52, 0, 240, 304)
+
+[sub_resource type="AtlasTexture" id="meio_0_1"]
+atlas = ExtResource("2")
+region = Rect2(349, 0, 240, 304)
+
+[sub_resource type="AtlasTexture" id="meio_0_2"]
+atlas = ExtResource("2")
+region = Rect2(660, 0, 240, 304)
+
+[sub_resource type="AtlasTexture" id="meio_0_3"]
+atlas = ExtResource("2")
+region = Rect2(963, 0, 240, 304)
+
+[sub_resource type="AtlasTexture" id="meio_1_0"]
+atlas = ExtResource("2")
+region = Rect2(51, 314, 240, 304)
+
+[sub_resource type="AtlasTexture" id="meio_1_1"]
+atlas = ExtResource("2")
+region = Rect2(348, 314, 240, 304)
+
+[sub_resource type="AtlasTexture" id="meio_1_2"]
+atlas = ExtResource("2")
+region = Rect2(652, 314, 240, 304)
+
+[sub_resource type="AtlasTexture" id="meio_1_3"]
+atlas = ExtResource("2")
+region = Rect2(968, 314, 240, 304)
+
+[sub_resource type="AtlasTexture" id="meio_2_0"]
+atlas = ExtResource("2")
+region = Rect2(42, 626, 240, 304)
+
+[sub_resource type="AtlasTexture" id="meio_2_1"]
+atlas = ExtResource("2")
+region = Rect2(343, 626, 240, 304)
+
+[sub_resource type="AtlasTexture" id="meio_2_2"]
+atlas = ExtResource("2")
+region = Rect2(645, 626, 240, 304)
+
+[sub_resource type="AtlasTexture" id="meio_2_3"]
+atlas = ExtResource("2")
+region = Rect2(960, 626, 240, 304)
+
+[sub_resource type="AtlasTexture" id="meio_3_0"]
+atlas = ExtResource("2")
+region = Rect2(42, 947, 240, 304)
+
+[sub_resource type="AtlasTexture" id="meio_3_1"]
+atlas = ExtResource("2")
+region = Rect2(346, 947, 240, 304)
+
+[sub_resource type="AtlasTexture" id="meio_3_2"]
+atlas = ExtResource("2")
+region = Rect2(661, 947, 240, 304)
+
+[sub_resource type="AtlasTexture" id="meio_3_3"]
+atlas = ExtResource("2")
+region = Rect2(971, 947, 240, 304)
+
+[resource]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("pose_0_0")},
+{"duration": 1.0, "texture": SubResource("meio_0_1")},
+{"duration": 1.0, "texture": SubResource("pose_0_1")},
+{"duration": 1.0, "texture": SubResource("meio_0_1")},
+{"duration": 1.0, "texture": SubResource("pose_0_0")},
+{"duration": 1.0, "texture": SubResource("meio_0_1")},
+{"duration": 1.0, "texture": SubResource("pose_0_2")},
+{"duration": 1.0, "texture": SubResource("meio_0_1")}],
+"loop": true,
+"name": &"caminhada_frente",
+"speed": 8.0
+},
+{
+"frames": [{"duration": 1.0, "texture": SubResource("pose_0_0")},
+{"duration": 1.0, "texture": SubResource("pose_0_3")}],
+"loop": true,
+"name": &"repouso_frente",
+"speed": 1.0
+},
+{
+"frames": [{"duration": 1.0, "texture": SubResource("pose_0_0")},
+{"duration": 1.0, "texture": SubResource("meio_0_2")},
+{"duration": 1.0, "texture": SubResource("meio_0_3")},
+{"duration": 1.0, "texture": SubResource("pose_0_4")},
+{"duration": 1.0, "texture": SubResource("meio_0_3")},
+{"duration": 1.0, "texture": SubResource("meio_0_2")},
+{"duration": 1.0, "texture": SubResource("pose_0_0")}],
+"loop": true,
+"name": &"chifre_frente",
+"speed": 1.0
+},
+{
+"frames": [{"duration": 1.0, "texture": SubResource("pose_1_0")},
+{"duration": 1.0, "texture": SubResource("meio_1_1")},
+{"duration": 1.0, "texture": SubResource("pose_1_1")},
+{"duration": 1.0, "texture": SubResource("meio_1_1")},
+{"duration": 1.0, "texture": SubResource("pose_1_0")},
+{"duration": 1.0, "texture": SubResource("meio_1_0")},
+{"duration": 1.0, "texture": SubResource("pose_1_2")},
+{"duration": 1.0, "texture": SubResource("meio_1_0")}],
+"loop": true,
+"name": &"caminhada_diagonal",
+"speed": 8.0
+},
+{
+"frames": [{"duration": 1.0, "texture": SubResource("pose_1_0")},
+{"duration": 1.0, "texture": SubResource("pose_1_3")}],
+"loop": true,
+"name": &"repouso_diagonal",
+"speed": 1.0
+},
+{
+"frames": [{"duration": 1.0, "texture": SubResource("pose_1_0")},
+{"duration": 1.0, "texture": SubResource("meio_1_2")},
+{"duration": 1.0, "texture": SubResource("meio_1_3")},
+{"duration": 1.0, "texture": SubResource("pose_1_4")},
+{"duration": 1.0, "texture": SubResource("meio_1_3")},
+{"duration": 1.0, "texture": SubResource("meio_1_2")},
+{"duration": 1.0, "texture": SubResource("pose_1_0")}],
+"loop": true,
+"name": &"chifre_diagonal",
+"speed": 1.0
+},
+{
+"frames": [{"duration": 1.0, "texture": SubResource("pose_2_0")},
+{"duration": 1.0, "texture": SubResource("meio_2_1")},
+{"duration": 1.0, "texture": SubResource("pose_2_1")},
+{"duration": 1.0, "texture": SubResource("meio_2_1")},
+{"duration": 1.0, "texture": SubResource("pose_2_0")},
+{"duration": 1.0, "texture": SubResource("meio_2_0")},
+{"duration": 1.0, "texture": SubResource("pose_2_2")},
+{"duration": 1.0, "texture": SubResource("meio_2_0")}],
+"loop": true,
+"name": &"caminhada_lateral",
+"speed": 8.0
+},
+{
+"frames": [{"duration": 1.0, "texture": SubResource("pose_2_0")},
+{"duration": 1.0, "texture": SubResource("pose_2_3")}],
+"loop": true,
+"name": &"repouso_lateral",
+"speed": 1.0
+},
+{
+"frames": [{"duration": 1.0, "texture": SubResource("pose_2_0")},
+{"duration": 1.0, "texture": SubResource("meio_2_2")},
+{"duration": 1.0, "texture": SubResource("meio_2_3")},
+{"duration": 1.0, "texture": SubResource("pose_2_4")},
+{"duration": 1.0, "texture": SubResource("meio_2_3")},
+{"duration": 1.0, "texture": SubResource("meio_2_2")},
+{"duration": 1.0, "texture": SubResource("pose_2_0")}],
+"loop": true,
+"name": &"chifre_lateral",
+"speed": 1.0
+},
+{
+"frames": [{"duration": 1.0, "texture": SubResource("pose_3_0")},
+{"duration": 1.0, "texture": SubResource("meio_3_0")},
+{"duration": 1.0, "texture": SubResource("pose_3_1")},
+{"duration": 1.0, "texture": SubResource("meio_3_0")},
+{"duration": 1.0, "texture": SubResource("pose_3_0")},
+{"duration": 1.0, "texture": SubResource("meio_3_1")},
+{"duration": 1.0, "texture": SubResource("pose_3_2")},
+{"duration": 1.0, "texture": SubResource("meio_3_1")}],
+"loop": true,
+"name": &"caminhada_costas",
+"speed": 8.0
+},
+{
+"frames": [{"duration": 1.0, "texture": SubResource("pose_3_0")},
+{"duration": 1.0, "texture": SubResource("pose_3_3")}],
+"loop": true,
+"name": &"repouso_costas",
+"speed": 1.0
+},
+{
+"frames": [{"duration": 1.0, "texture": SubResource("pose_3_0")},
+{"duration": 1.0, "texture": SubResource("meio_3_2")},
+{"duration": 1.0, "texture": SubResource("meio_3_3")},
+{"duration": 1.0, "texture": SubResource("pose_3_4")},
+{"duration": 1.0, "texture": SubResource("meio_3_3")},
+{"duration": 1.0, "texture": SubResource("meio_3_2")},
+{"duration": 1.0, "texture": SubResource("pose_3_0")}],
+"loop": true,
+"name": &"chifre_costas",
+"speed": 1.0
+}]
+
