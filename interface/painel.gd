@@ -13,6 +13,12 @@ const ICONE_TELA_CHEIA := preload("res://interface/icones/tela_cheia.svg")
 
 
 func _ready() -> void:
+	%EditarTeclas.pressed.connect(_mostrar_teclas.bind(true))
+	%Teclas.voltar.connect(_mostrar_teclas.bind(false))
+	%Teclas.alterados.connect(_legenda_teclas)
+	_legenda_teclas()
+	_configurar_volume(%VolumeMusica, %Musica, "Música")
+	_configurar_volume(%VolumeEfeitos, %Efeitos, "Efeitos sonoros e ambiente")
 	%Pausar.pressed.connect(_alternar_pausa)
 	%Continuar.pressed.connect(_alternar_pausa)
 	%Reiniciar.pressed.connect(_reiniciar)
@@ -27,9 +33,63 @@ func _ready() -> void:
 	%Direcional.visible = toque
 	%AjudaToque.visible = toque
 	%Atalhos.visible = not toque
+	if toque:
+		_criar_comandos()
+
+
+func _configurar_volume(barra: HSlider, legenda: Label, nome: String) -> void:
+	var exibir := func(valor: float):
+		legenda.text = "%s   %d%%" % [nome, roundi(valor)]
+	barra.value_changed.connect(exibir)
+	exibir.call(barra.value)
+	barra.get_parent().get_node("Menos").pressed.connect(func(): barra.value -= 5)
+	barra.get_parent().get_node("Mais").pressed.connect(func(): barra.value += 5)
+
+
+func _criar_comandos() -> void:
+	var comandos := ["golpear", "investir", "defender", "impacto", "treinar", "esquivar"]
+	var textos := ["Chifres", "Investida", "Casco", "Impacto", "Treino", "Esquiva"]
+	var centros := [Vector2(1550,900), Vector2(1398,900), Vector2(1474,760), Vector2(1322,760), Vector2(1550,625), Vector2(1246,900)]
+	for i in comandos.size():
+		var botao := TouchScreenButton.new()
+		botao.position = centros[i]
+		botao.action = comandos[i]
+		var disco := CircleShape2D.new()
+		disco.radius = 65
+		botao.shape = disco
+		botao.process_mode = Node.PROCESS_MODE_PAUSABLE
+		$Quadro.add_child(botao)
+		$Quadro.move_child(botao, %Direcional.get_index())
+		botao.draw.connect(func():
+			botao.draw_circle(Vector2.ZERO, 63, Color("572967ea") if botao.is_pressed() else Color("211431ce"))
+			botao.draw_arc(Vector2.ZERO, 63, 0, TAU, 64, Color("ffcc6f"), 3, true)
+			botao.draw_string(ThemeDB.fallback_font, Vector2(-62,7), textos[i], HORIZONTAL_ALIGNMENT_CENTER,124,22)
+		)
+
+
+func _mostrar_teclas(aberto: bool) -> void:
+	%Menu.visible = not aberto
+	%Teclas.visible = aberto
+	if aberto:
+		%Teclas.botoes["golpear"].grab_focus()
+	else:
+		%EditarTeclas.grab_focus()
+
+
+func _legenda_teclas() -> void:
+	var texto := "WASD  Correr    %s  Esquiva    %s  Chifres    %s  Investida    %s  Casco    %s  Impacto    T  Treino    Esc  Menu"
+	var legenda: Label = %Atalhos.get_node("Comandos")
+	legenda.text = texto % [%Teclas.nome("esquivar"),%Teclas.nome("golpear"),%Teclas.nome("investir"),%Teclas.nome("defender"),%Teclas.nome("impacto")]
+	var fonte := legenda.get_theme_font("font")
+	var largura := fonte.get_string_size(legenda.text,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x
+	legenda.add_theme_font_size_override("font_size",mini(20,floori(19950/maxf(largura,1))))
 
 
 func _input(evento: InputEvent) -> void:
+	if %Teclas.is_visible_in_tree() and evento is InputEventKey:
+		if %Teclas.capturar(evento):
+			get_viewport().set_input_as_handled()
+		return
 	if evento.is_action_pressed("pausar"):
 		_alternar_pausa()
 	elif evento.is_action_pressed("reiniciar"):
@@ -49,6 +109,8 @@ func _notification(aviso: int) -> void:
 
 
 func _alternar_pausa() -> void:
+	if %Teclas.visible:
+		%Teclas.sair()
 	%Direcional.soltar()
 	get_tree().paused = not get_tree().paused
 	%Pausa.visible = get_tree().paused

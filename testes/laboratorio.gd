@@ -11,9 +11,9 @@ const DIRECOES := [
 	[Vector2.DOWN, "Sul", false, "frente"],
 	[Vector2(-1, 1), "Sudoeste", true, "diagonal"],
 	[Vector2.LEFT, "Oeste", true, "lateral"],
-	[Vector2(-1, -1), "Noroeste", false, "costas"],
+	[Vector2(-1, -1), "Noroeste", true, "costas_diagonal"],
 	[Vector2.UP, "Norte", false, "costas"],
-	[Vector2(1, -1), "Nordeste", true, "costas"],
+	[Vector2(1, -1), "Nordeste", false, "costas_diagonal"],
 ]
 
 var besouro
@@ -51,36 +51,53 @@ func _executar() -> void:
 		var nome: String = caso[1]
 		_verificar(besouro.nome_direcao() == nome, "Direção incorreta em " + nome)
 		_verificar(sprite.flip_h == caso[2], "Espelhamento incorreto em " + nome)
-		_verificar(sprite.animation == "caminhada_" + caso[3], "Vista incorreta em " + nome)
-		# Em 0,2 s a 210 px/s, o percurso deve ser de 42 px até nas diagonais.
-		var destino: Vector2 = ORIGEM + caso[0].normalized() * 42.0
+		_verificar(sprite.animation == "corrida_" + caso[3], "Vista incorreta em " + nome)
+		# Em 0,2 s a 367,5 px/s, o percurso deve ser de 73,5 px até nas diagonais.
+		var destino: Vector2 = ORIGEM + caso[0].normalized() * 73.5
 		_verificar(besouro.position.distance_to(destino) < 0.01, "Deslocamento em " + nome)
 
 	besouro.reiniciar()
 	_simular(Vector2.RIGHT, 12)
-	_verificar(besouro.estado() == "Caminhada" and besouro.quadro_atual() == 2, "Passada normal")
+	_verificar(besouro.estado() == "Corrida" and besouro.quadro_atual() == 5, "Passada normal")
 	_simular(Vector2.ZERO, 1)
 	_verificar(besouro.estado() == "Ajustando apoio", "Faltou fechar a passada lateral")
 	_simular(Vector2.ZERO, 15)
-	_verificar(sprite.animation == "repouso_lateral" and sprite.frame == 0 and besouro.estado() == "Repouso", "Retorno ao repouso")
+	_verificar(sprite.animation == "repouso_lateral" and sprite.frame == 2 and besouro.estado() == "Repouso", "Retorno ao repouso")
+
+	# Soltar o movimento em cada uma das 16 poses, inclusive no ar.
+	for pose in 16:
+		besouro.reiniciar()
+		for passo in (pose * 3 + 1):
+			besouro.avancar(Vector2.RIGHT, DELTA)
+		_verificar(sprite.frame == pose, "Fase da corrida %d" % pose)
+		var antes: Vector2 = besouro.position
+		var anterior := pose
+		for passo in 8:
+			besouro.avancar(Vector2.ZERO, DELTA)
+			_verificar(posmod(sprite.frame - anterior, 16) <= 1, "Passada invertida na parada")
+			anterior = sprite.frame
+		_verificar(sprite.frame % 8 in [0,1,6,7], "Parada no ar")
+		_verificar(antes == besouro.position, "Parada alterou posição")
+		besouro.avancar(Vector2.ZERO, DELTA)
+		_verificar(sprite.animation == "repouso_lateral", "Transição ao repouso")
 
 	besouro.reiniciar()
 	_simular(Vector2.ZERO, 380)
 	_verificar(sprite.animation == "chifre_diagonal", "Gesto do chifre")
 	_simular(Vector2.RIGHT, 1)
-	_verificar(sprite.animation == "caminhada_lateral" and sprite.rotation == 0, "Interromper gesto")
+	_verificar(sprite.animation == "corrida_lateral" and sprite.rotation == 0, "Interromper gesto")
 	besouro.reiniciar()
 	_simular(Vector2.ZERO, 96)
-	_verificar(sprite.animation == "repouso_diagonal" and sprite.frame == 1, "Descanso de olhos fechados")
+	_verificar(sprite.animation == "repouso_diagonal" and sprite.frame == 25, "Descanso de olhos fechados")
 	_simular(Vector2.ZERO, 300)
-	_verificar(sprite.animation == "chifre_diagonal" and sprite.frame == 3, "Contato com o chifre")
+	_verificar(sprite.animation == "chifre_diagonal" and sprite.frame == 10, "Contato com o chifre")
 	_simular(Vector2.ZERO, 54)
-	_verificar(sprite.animation == "repouso_diagonal" and sprite.frame == 0, "Fim do gesto")
+	_verificar(sprite.animation == "repouso_diagonal" and sprite.frame == 1, "Fim do gesto")
 	besouro.reiniciar()
 	besouro.ritmo = 1.5
 	_simular(Vector2.RIGHT, 12)
-	_verificar(besouro.quadro_atual() == 3, "O ritmo deve acelerar a animação")
-	_verificar(besouro.position == ORIGEM + Vector2(42, 0), "O ritmo alterou a velocidade")
+	_verificar(besouro.quadro_atual() == 7, "O ritmo deve acelerar a animação")
+	_verificar(besouro.position == ORIGEM + Vector2(73.5, 0), "O ritmo alterou a velocidade")
 
 	besouro.ritmo = 1.0
 	besouro.reiniciar()
@@ -110,16 +127,15 @@ func _executar() -> void:
 		[1650, 520, "Carrinho"],
 		[832, 531, "Mesa de amostras"],
 		[1230, 524, "Caixas de carga"],
-		[655, 448, "Pedras ao sul"],
+		[655, 460, "Pedras ao sul"],
 		[300, 447, "Fenda oeste"],
 		[1880, 503, "Fenda leste"],
 		[2020, 517, "Expositor"],
 		[101, 430, "Cogumelos a oeste"],
-		[465, 317, "Caixas empilhadas"],
 		[1640, 247, "Lampião leste"],
 		[120, 306, "Lampião oeste"],
 		[1260, 194, "Vitrine"],
-		[1425, 250, "Pedras ao norte"],
+		[1425, 239, "Pedras ao norte"],
 		[245, 289, "Poço"],
 		[2054, 290, "Cogumelos a leste"],
 	]:
@@ -149,7 +165,8 @@ func _executar() -> void:
 		[1140, 1360, 502, "Carga"],
 	]:
 		var frente: Polygon2D = mapa.get_parent().get_node("Frente" + rota[3])
-		_verificar(frente.global_position.y > mapa.to_global(Vector2(0, rota[2])).y, "Profundidade " + rota[3])
+		frente.atualizar_profundidade(mapa.to_global(Vector2((rota[0] + rota[1]) / 2.0, rota[2])))
+		_verificar(frente.visible, "Profundidade " + rota[3])
 		for lado in [-1, 1]:
 			besouro.reiniciar()
 			besouro.position = mapa.to_global(Vector2(rota[0] if lado > 0 else rota[1], rota[2]))
@@ -157,10 +174,76 @@ func _executar() -> void:
 			var passos := floori((rota[1] - rota[0]) * mapa.scale.x / (besouro.velocidade * DELTA))
 			_simular(Vector2(lado, 0), passos)
 			_verificar(abs(besouro.position.distance_to(inicio) - passos * besouro.velocidade * DELTA) < 0.1, "Passagem " + rota[3])
+	# O chão entre os tubos precisa deixar o sprite de trás visível.
+	for ponto in [
+		[1656, 470, false], [1655, 485, false], [1656, 451, true],
+		[495, 468, false], [495, 458, true], [446, 502, false], [435, 495, true],
+	]:
+		var pixel := mapa.to_global(Vector2(ponto[0], ponto[1]))
+		var coberto := false
+		for parte in mapa.get_parent().get_children():
+			if parte is Polygon2D:
+				_verificar(not Geometry2D.triangulate_polygon(parte.polygon).is_empty(), parte.name)
+				if Geometry2D.is_point_in_polygon(parte.to_local(pixel), parte.polygon):
+					coberto = true
+		_verificar(coberto == ponto[2], "Recorte de tubo em %s" % pixel)
+	# Aproximação por trás até a borda superior das pedras.
+	for pedra in [Vector2(667, 211), Vector2(1428, 206), Vector2(1910, 251), Vector2(658, 448), Vector2(1958, 459)]:
+		besouro.reiniciar()
+		besouro.position = mapa.to_global(pedra - Vector2(0, 14))
+		_simular(Vector2.DOWN, 30)
+		var desvio: float = besouro.position.y - mapa.to_global(pedra).y
+		_verificar(abs(desvio) < 13 and besouro.velocity.is_zero_approx(), "Contato com pedra %s: %.1f" % [pedra, desvio])
+	# Amostra cada base por colunas sem usar o algoritmo de profundidade do jogo.
+	var colunas := 0
+	for parte in cena.recortes:
+		_verificar(parte.is_in_group("recortes") and parte.base != null, "Base de " + parte.name)
+		var forma: CollisionPolygon2D = parte.base
+		var pontos := forma.polygon
+		var caixa := Rect2(pontos[0], Vector2.ZERO)
+		for v in pontos:
+			caixa = caixa.expand(v)
+		for x in range(ceili(caixa.position.x), floori(caixa.end.x), 3):
+			var topo := INF
+			var pe := -INF
+			for y in range(floori(caixa.position.y), ceili(caixa.end.y)):
+				if Geometry2D.is_point_in_polygon(Vector2(x, y), pontos):
+					topo = minf(topo, y)
+					pe = maxf(pe, y)
+			if topo == INF:
+				continue
+			colunas += 1
+			parte.atualizar_profundidade(forma.to_global(Vector2(x, topo - 16)))
+			_verificar(parte.visible and parte.self_modulate.a < 1.0, "Atrás de " + parte.name)
+			parte.atualizar_profundidade(forma.to_global(Vector2(x, pe + 16)))
+			_verificar(not parte.visible, "À frente de " + parte.name)
+	print("Profundidade: %d recortes, %d colunas." % [cena.recortes.size(), colunas])
+	# O caminho entre as fendas deve estar livre nos dois sentidos.
+	for sentido in [-1, 1]:
+		besouro.reiniciar()
+		besouro.position = mapa.to_global(Vector2(464, 155 if sentido > 0 else 365))
+		var inicio_livre: Vector2 = besouro.position
+		var percurso: float = 273.0 / besouro.velocidade
+		var completos := floori(percurso / DELTA)
+		_simular(Vector2(0, sentido), completos)
+		besouro.avancar(Vector2(0, sentido), percurso - completos * DELTA)
+		_verificar(abs(besouro.position.distance_to(inicio_livre) - 273.0) < 0.1, "Passagem entre as fendas")
+	# Uma passada longa não pode pular o lampião.
+	for caso in [[1640, 174, 224]]:
+		besouro.reiniciar()
+		besouro.position = mapa.to_global(Vector2(caso[0], caso[1]))
+		besouro.avancar(Vector2.DOWN, 1.0)
+		var limite := mapa.to_global(Vector2(caso[0], caso[2])).y
+		_verificar(abs(limite - besouro.position.y - 16) < 3, "Varredura até a base %s" % caso[0])
+	besouro.position = mapa.to_global(Vector2(1200, 585))
+	cena._atualizar_profundidade()
+	_verificar(not cena.get_node("Laboratorio/FrenteCarga").visible, "Frente inclinada das caixas")
 	cena.get_node("MostrarColisoes").visible = true
 	await process_frame
 	await process_frame
 	print("Teste do laboratório concluído com %d falha(s)." % falhas)
+	cena.queue_free()
+	await create_timer(0.25).timeout
 	quit(0 if falhas == 0 else 1)
 
 

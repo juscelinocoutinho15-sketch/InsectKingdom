@@ -32,6 +32,32 @@ window/handheld/orientation=4
 
 [input]
 
+esquivar={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":81)]
+}
+
+golpear={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":74)]
+}
+investir={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":75)]
+}
+defender={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":76)]
+}
+impacto={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":32)]
+}
+treinar={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":84)]
+}
+
 esquerda={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,

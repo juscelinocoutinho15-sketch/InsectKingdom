@@ -1,25 +1,34 @@
 class_name Besouro
 extends CharacterBody2D
 
-## Velocidade em pixels por segundo. O valor padrão do HTML é 210.
-@export_range(0.0, 1000.0, 1.0, "or_greater", "suffix:px/s") var velocidade := 210.0
+signal som(evento: String)
+
+## Velocidade de corrida em pixels por segundo.
+@export_range(0.0, 1000.0, 1.0, "or_greater", "suffix:px/s") var velocidade := 367.5
 
 # A barra de ritmo altera apenas a cadência das patas.
 var ritmo := 1.0
 var direcao_toque := Vector2.ZERO
 
-enum Acao { REPOUSO, CAMINHADA, APOIO, CHIFRE }
+enum Acao { REPOUSO, CORRIDA, APOIO, CHIFRE }
 enum Rumo { LESTE, SUDESTE, SUL, SUDOESTE, OESTE, NOROESTE, NORTE, NORDESTE }
 
 # A tela tem Y positivo para baixo. Os rumos avançam no sentido horário.
 const NOMES := ["Leste", "Sudeste", "Sul", "Sudoeste", "Oeste", "Noroeste", "Norte", "Nordeste"]
-const VISTAS := ["lateral", "diagonal", "frente", "diagonal", "lateral", "costas", "costas", "costas"]
-const INVERTIDAS := [Rumo.SUDOESTE, Rumo.OESTE, Rumo.NORDESTE]
+const VISTAS := ["lateral", "diagonal", "frente", "diagonal", "lateral", "costas_diagonal", "costas", "costas_diagonal"]
+const INVERTIDAS := [Rumo.SUDOESTE, Rumo.OESTE, Rumo.NOROESTE]
 const RAIOS_SOMBRA := [32.31, 34.63, 38.46, 34.63, 32.31, 34.89, 35.65, 34.89]
 
 const INTERVALO_CHIFRE := 6.0
-const PASSO := 0.125  # Oito quadros por segundo, dois passos por ciclo.
-var _consulta := PhysicsShapeQueryParameters2D.new()
+const CICLO_CORRIDA := 0.8
+const VELOCIDADE_BASE := 367.5
+const QUADROS_CORRIDA := 16
+const CICLO_REPOUSO := 2.0
+const DURACAO_CHIFRE := 1.4
+const QUADROS_REPOUSO := 32
+const QUADROS_CHIFRE := 24
+const APOIO := 0.14
+
 var _acao := Acao.REPOUSO
 var _rumo: int = Rumo.SUDESTE
 var _quadro := 0
@@ -27,22 +36,33 @@ var _fracao := Vector2.ZERO
 var _tempo_passo := 0.0
 var _tempo_repouso := 0.0
 var _tempo_apoio := 0.0
-
+var _origem_apoio := 0
+var _destino_apoio := 0
 
 
 @onready var _origem := position
 @onready var _sprite: AnimatedSprite2D = $Animacao
 
 
+@onready var combate = $Combate
+var vida := 100
+
+
+func receber_dano(valor: int, simulado := false) -> int:
+	var recebido := 0 if combate.protegido() else maxi(valor, 0)
+	if not simulado:
+		vida = maxi(0, vida - recebido)
+	combate.feedback(recebido)
+	return recebido
+
+
 func _ready() -> void:
-	_consulta.shape = $Colisao.shape
-	_consulta.collision_mask = collision_mask
-	_consulta.exclude = [get_rid()]
-	_consulta.margin = -0.0001  # Tolerância para encostar sem sobrepor.
 	reiniciar()
 
 
 func reiniciar() -> void:
+	combate.limpar()
+	vida = 100
 	position = _origem
 	_fracao = Vector2.ZERO
 	velocity = Vector2.ZERO
@@ -59,97 +79,126 @@ func reiniciar() -> void:
 
 func _physics_process(delta: float) -> void:
 	var teclado := Input.get_vector("esquerda", "direita", "cima", "baixo")
-	avancar(teclado + direcao_toque, delta)
+	var entrada := teclado + direcao_toque
+	var pedido := ""
+	for comando in ["esquivar", "golpear", "investir", "defender", "impacto"]:
+		if Input.is_action_just_pressed(comando):
+			pedido = comando
+			break
+	if not combate.ativo() and pedido != "" and not entrada.is_zero_approx():
+		_rumo = posmod(roundi(entrada.angle() / (PI / 4.0)), 8)
+		queue_redraw()
+	if combate.atualizar(delta, pedido, Input.is_action_pressed("defender"), Input.is_action_pressed("impacto")):
+		_acao = Acao.REPOUSO
+		_tempo_repouso = 0
+		_tempo_passo = 0
+		_fracao = Vector2.ZERO
+		_quadro = combate.quadro
+		_sprite.animation = combate.animacao + "_" + VISTAS[_rumo]
+		_sprite.frame = _quadro
+		_sprite.flip_h = _rumo in INVERTIDAS
+	else:
+		avancar(entrada, delta)
 
 
 func avancar(entrada: Vector2, delta: float) -> void:
 	var anterior := _rumo
 	var posicao_anterior := global_position
-	var passo := Vector2.ZERO
+
 	if not entrada.is_zero_approx():
 		_rumo = posmod(roundi(entrada.angle() / (PI / 4.0)), 8)
-		passo = entrada.normalized() * velocidade * delta + _fracao
-		# Testar X e Y separadamente permite deslizar junto a um obstáculo.
-		_tentar_mover(Vector2(passo.x, 0.0))
-		_tentar_mover(Vector2(0.0, passo.y))
+		var passo := entrada.normalized() * velocidade * delta
+		_fracao.x = _mover_eixo(Vector2.AXIS_X, passo.x)
+		_fracao.y = _mover_eixo(Vector2.AXIS_Y, passo.y)
+	else:
+		_fracao = Vector2.ZERO
 
 	var deslocamento := global_position - posicao_anterior
-	# Guardar a fração de pixel perdida pelo Vector2 evita desvio em diagonais
-	# longas. Em cada eixo bloqueado, descarte o passo em vez de acumulá-lo.
-	_fracao.x = passo.x - deslocamento.x if deslocamento.x != 0.0 else 0.0
-	_fracao.y = passo.y - deslocamento.y if deslocamento.y != 0.0 else 0.0
-	velocity = deslocamento / delta if delta > 0.0 else Vector2.ZERO
+	velocity = deslocamento / delta if delta > 0.0 and deslocamento.length() > 0.01 else Vector2.ZERO
 	if anterior != _rumo:
 		queue_redraw()
 		_tempo_repouso = 0.0
 	if deslocamento.length() > 0.01:
-		_acao = Acao.CAMINHADA
+		_acao = Acao.CORRIDA
 		_tempo_repouso = 0.0
-		_tempo_passo = fmod(_tempo_passo + delta * ritmo, PASSO * 8)
-		_quadro = floori(_tempo_passo / PASSO)
+		# A fase acompanha o deslocamento real, inclusive ao deslizar por uma parede.
+		var distancia_ciclo := VELOCIDADE_BASE * CICLO_CORRIDA
+		var fase := _tempo_passo + deslocamento.length() * ritmo / distancia_ciclo
+		# Contato no quadro 6 e no quadro 6 da outra metade do ciclo.
+		var contato := 6.0 / QUADROS_CORRIDA
+		if floori((fase - contato)*2) > floori((_tempo_passo - contato)*2):
+			som.emit("corrida")
+		_tempo_passo = fmod(fase, 1.0)
+		_quadro = _indice(_tempo_passo, 1.0, QUADROS_CORRIDA)
 	else:
 		_descansar(delta)
 	_atualizar_sprite()
 
-func _tentar_mover(passo: Vector2) -> void:
-	if passo.is_zero_approx():
-		return
-	# O HTML verifica a posição de chegada e permite encostar sem penetrar.
-	_consulta.transform = $Colisao.global_transform.translated(passo)
-	if get_world_2d().direct_space_state.intersect_shape(_consulta, 1).is_empty():
-		global_position += passo
+
+func _mover_eixo(eixo: int, distancia: float) -> float:
+	if is_zero_approx(distancia):
+		return 0.0
+	var inicio := global_position[eixo]
+	var passo := Vector2.ZERO
+	passo[eixo] = distancia + _fracao[eixo]
+	# Uma colisão parcial também bloqueia o restante. Nunca repassar ao próximo passo.
+	# Consultar antes de mover para que a recuperação de contato do motor
+	# não empurre o personagem para outro eixo nem além da distância pedida.
+	var contato := move_and_collide(passo, true, 0.01)
+	if contato != null:
+		var sentido := signf(distancia)
+		var livre := clampf(contato.get_travel()[eixo] * sentido, 0.0, absf(distancia))
+		global_position[eixo] = inicio + sentido * livre
+		return 0.0
+	global_position += passo
+	# Compensar somente o arredondamento do Vector2 em deslocamentos livres.
+	var erro := passo[eixo] - (global_position[eixo] - inicio)
+	return erro if absf(erro) < 0.0005 else 0.0
+
+func _indice(tempo: float, duracao: float, quantidade: int) -> int:
+	return mini(quantidade - 1, floori(tempo * quantidade / duracao + 0.000001))
 
 
 func _descansar(delta: float) -> void:
-	if _acao == Acao.CAMINHADA:
+	if _acao == Acao.CORRIDA:
 		_acao = Acao.APOIO
-		_tempo_apoio = 0.1
-	_tempo_passo = 0.0
+		_tempo_apoio = 0.0
+		_origem_apoio = _quadro
+		# Terminar no sentido da passada. Não puxar o pé de volta nem
+		# comprimir uma meia passada inteira no intervalo de parada.
+		var metade := QUADROS_CORRIDA >> 1
+		var fase_atual := _quadro % metade
+		# Quadros 2 a 5 estão no ar. Prosseguir até o contato no 6.
+		_destino_apoio = _quadro
+		if fase_atual >= 6:
+			_destino_apoio += metade - fase_atual
+		elif fase_atual >= 2:
+			_destino_apoio += 6 - fase_atual
 	if _acao == Acao.APOIO:
-		_tempo_apoio -= delta
-		if _tempo_apoio > 0:
-			if _quadro % 4 != 0 and _tempo_apoio > 0.045:
-				_quadro = 3 if _quadro < 4 else 7
-			else:
-				_quadro = 0
+		_tempo_apoio += delta
+		if _tempo_apoio < APOIO:
+			var fase := smoothstep(0.0, APOIO, _tempo_apoio)
+			_quadro = roundi(lerpf(_origem_apoio, _destino_apoio, fase)) % QUADROS_CORRIDA
+			_tempo_passo = float(_quadro) / QUADROS_CORRIDA
 			return
-	_tempo_repouso = fmod(_tempo_repouso + delta, INTERVALO_CHIFRE + 1.4)
+	_tempo_passo = 0.0
+	_tempo_repouso = fmod(_tempo_repouso + delta, INTERVALO_CHIFRE + DURACAO_CHIFRE)
 	var gesto := _tempo_repouso - INTERVALO_CHIFRE
 	if gesto >= 0:
 		_acao = Acao.CHIFRE
-		_quadro = int(gesto >= 0.06) + int(gesto >= 0.17) + int(gesto >= 0.30)
-		_quadro += int(gesto >= 1.06) + int(gesto >= 1.18) + int(gesto >= 1.30)
+		if gesto >= 0.52 and gesto - delta < 0.52:
+			som.emit("chifre")
+		_quadro = _indice(gesto, DURACAO_CHIFRE, QUADROS_CHIFRE)
 	else:
 		_acao = Acao.REPOUSO
-		var fase := fmod(_tempo_repouso, 2.0)
-		_quadro = int(fase > 1.36 and fase < 1.68)
+		_quadro = _indice(fmod(_tempo_repouso, CICLO_REPOUSO), CICLO_REPOUSO, QUADROS_REPOUSO)
 
 
 func _atualizar_sprite() -> void:
-	var prefixo: String = ["repouso_", "caminhada_", "caminhada_", "chifre_"][_acao]
+	var prefixo: String = ["repouso_", "corrida_", "corrida_", "chifre_"][_acao]
 	_sprite.animation = prefixo + VISTAS[_rumo]
 	_sprite.frame = _quadro
-	var passo := _acao in [Acao.CAMINHADA, Acao.APOIO]
-	var meio := (passo and _quadro % 2 == 1) or (_acao == Acao.CHIFRE and _quadro in [1, 2, 4, 5])
 	_sprite.flip_h = _rumo in INVERTIDAS
-	if _rumo == Rumo.SUL and ((passo and _quadro in [5, 7]) or (_acao == Acao.CHIFRE and _quadro in [1, 5])):
-		_sprite.flip_h = true
-	# Ajuste uniforme pela altura desenhada, com origem na sola.
-	_sprite.scale = Vector2.ONE * (0.434 if meio else 0.46)
-	_sprite.offset.y = -134
-	if meio:
-		_sprite.offset.y = -136 if _rumo == Rumo.SUL else -138
-	_sprite.position = Vector2.ZERO
-	_sprite.rotation = 0.0
-	if _acao == Acao.CAMINHADA:
-		var fase := TAU * _tempo_passo / (8 * PASSO)
-		_sprite.position.y = -2.1 * pow(sin(fase), 2)
-		_sprite.position.x = 0.85 * sin(fase)
-	elif _acao == Acao.REPOUSO:
-		_sprite.rotation = 0.009 * sin(PI * _tempo_repouso)
-	elif _acao == Acao.CHIFRE and _quadro == 3:
-		var t := (_tempo_repouso - INTERVALO_CHIFRE - 0.30) / 0.76
-		_sprite.rotation = 0.016 * sin(PI * t) * sin(TAU * 2 * t)
 
 func _draw() -> void:
 	draw_set_transform(Vector2(0, 1), 0.0, Vector2(RAIOS_SOMBRA[_rumo] / 11.0, 1.0))
@@ -161,7 +210,9 @@ func nome_direcao() -> String:
 
 
 func estado() -> String:
-	return ["Repouso", "Caminhada", "Ajustando apoio", "Chifre"][_acao]
+	if combate.ativo():
+		return combate.rotulo()
+	return ["Repouso", "Corrida", "Ajustando apoio", "Chifre"][_acao]
 
 
 func quadro_atual() -> int:
@@ -174,6 +225,5 @@ func total_quadros() -> int:
 
 func angulo_direcao() -> float:
 	return _rumo * PI / 4.0
-
 
 

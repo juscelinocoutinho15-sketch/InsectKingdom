@@ -2,6 +2,7 @@
 
 [ext_resource type="Theme" path="res://interface/tema.tres" id="tema"]
 [ext_resource type="Script" path="res://interface/painel.gd" id="painel"]
+[ext_resource type="Script" path="res://interface/atalhos.gd" id="teclas"]
 [ext_resource type="Script" path="res://interface/direcional.gd" id="direcional"]
 [ext_resource type="Texture2D" path="res://interface/icones/emblema.svg" id="emblema"]
 [ext_resource type="Texture2D" path="res://interface/icones/colisoes.svg" id="colisoes"]
@@ -92,7 +93,7 @@ unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(174, 50)
 size_flags_vertical = 4
-tooltip_text = "Muda o ritmo da caminhada sem alterar a velocidade."
+tooltip_text = "Muda o ritmo da corrida sem alterar a velocidade."
 focus_mode = 0
 mouse_default_cursor_shape = 2
 min_value = 0.65
@@ -154,7 +155,7 @@ custom_minimum_size = Vector2(60, 52)
 size_flags_vertical = 4
 focus_mode = 0
 mouse_default_cursor_shape = 2
-tooltip_text = "Pausar (Esc)"
+tooltip_text = "Pausar e ajustar volume (Esc)"
 icon = ExtResource("pausa")
 icon_alignment = 1
 
@@ -174,88 +175,19 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 27
 
-[node name="Movimento" type="HBoxContainer" parent="Quadro/Rodape/Linha/Atalhos"]
+[node name="Comandos" type="Label" parent="Quadro/Rodape/Linha/Atalhos"]
 layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Letras" type="Label" parent="Quadro/Rodape/Linha/Atalhos/Movimento"]
-layout_mode = 2
-theme_type_variation = &"Tecla"
-size_flags_vertical = 4
-text = "W A S D"
-
-[node name="Alternativa" type="Label" parent="Quadro/Rodape/Linha/Atalhos/Movimento"]
-layout_mode = 2
-size_flags_vertical = 4
+custom_minimum_size = Vector2(1000,0)
+clip_text = true
 theme_override_font_sizes/font_size = 20
-text = "ou"
-
-[node name="Setas" type="Label" parent="Quadro/Rodape/Linha/Atalhos/Movimento"]
-layout_mode = 2
-theme_type_variation = &"Tecla"
-size_flags_vertical = 4
-text = "← ↑ ↓ →"
-
-[node name="Mover" type="Label" parent="Quadro/Rodape/Linha/Atalhos/Movimento"]
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_font_sizes/font_size = 21
-text = "Mover"
-
-[node name="Pausa" type="HBoxContainer" parent="Quadro/Rodape/Linha/Atalhos"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Tecla" type="Label" parent="Quadro/Rodape/Linha/Atalhos/Pausa"]
-layout_mode = 2
-theme_type_variation = &"Tecla"
-size_flags_vertical = 4
-text = "Esc"
-
-[node name="Acao" type="Label" parent="Quadro/Rodape/Linha/Atalhos/Pausa"]
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_font_sizes/font_size = 21
-text = "Pausar"
-
-[node name="VerColisoes" type="HBoxContainer" parent="Quadro/Rodape/Linha/Atalhos"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Tecla" type="Label" parent="Quadro/Rodape/Linha/Atalhos/VerColisoes"]
-layout_mode = 2
-theme_type_variation = &"Tecla"
-size_flags_vertical = 4
-text = "F2"
-
-[node name="Acao" type="Label" parent="Quadro/Rodape/Linha/Atalhos/VerColisoes"]
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_font_sizes/font_size = 21
-text = "Colisões"
-
-[node name="Janela" type="HBoxContainer" parent="Quadro/Rodape/Linha/Atalhos"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Tecla" type="Label" parent="Quadro/Rodape/Linha/Atalhos/Janela"]
-layout_mode = 2
-theme_type_variation = &"Tecla"
-size_flags_vertical = 4
-text = "F11"
-
-[node name="Acao" type="Label" parent="Quadro/Rodape/Linha/Atalhos/Janela"]
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_font_sizes/font_size = 21
-text = "Tela cheia"
+text = "WASD  Correr    Q  Esquiva    J  Chifres    K  Investida    L  Casco    Espaço  Impacto    T  Treino    Esc  Pausa e som"
 
 [node name="AjudaToque" type="Label" parent="Quadro/Rodape/Linha"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 visible = false
-text = "Arraste o direcional para mover."
+text = "Segure Casco para defender ou Impacto para carregar. Solte para atacar."
 
 [node name="Espaco" type="Control" parent="Quadro/Rodape/Linha"]
 layout_mode = 2
@@ -331,6 +263,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Menu" type="PanelContainer" parent="Pausa/Centro"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Cartao"
 
@@ -352,6 +285,80 @@ size_flags_vertical = 4
 theme_override_font_sizes/font_size = 40
 horizontal_alignment = 1
 text = "Jogo pausado"
+
+[node name="Musica" type="Label" parent="Pausa/Centro/Menu/Itens"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Música   55%"
+
+[node name="AjusteMusica" type="HBoxContainer" parent="Pausa/Centro/Menu/Itens"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Menos" type="Button" parent="Pausa/Centro/Menu/Itens/AjusteMusica"]
+layout_mode = 2
+custom_minimum_size = Vector2(60, 56)
+text = "−"
+tooltip_text = "Diminuir 5%"
+mouse_default_cursor_shape = 2
+
+[node name="VolumeMusica" type="HSlider" parent="Pausa/Centro/Menu/Itens/AjusteMusica"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(320, 56)
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+max_value = 100.0
+value = 55.0
+tooltip_text = "Música"
+
+[node name="Mais" type="Button" parent="Pausa/Centro/Menu/Itens/AjusteMusica"]
+layout_mode = 2
+custom_minimum_size = Vector2(60, 56)
+text = "+"
+tooltip_text = "Aumentar 5%"
+mouse_default_cursor_shape = 2
+
+[node name="Efeitos" type="Label" parent="Pausa/Centro/Menu/Itens"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Efeitos sonoros e ambiente   75%"
+
+[node name="AjusteEfeitos" type="HBoxContainer" parent="Pausa/Centro/Menu/Itens"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Menos" type="Button" parent="Pausa/Centro/Menu/Itens/AjusteEfeitos"]
+layout_mode = 2
+custom_minimum_size = Vector2(60, 56)
+text = "−"
+tooltip_text = "Diminuir 5%"
+mouse_default_cursor_shape = 2
+
+[node name="VolumeEfeitos" type="HSlider" parent="Pausa/Centro/Menu/Itens/AjusteEfeitos"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(320, 56)
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+max_value = 100.0
+value = 75.0
+tooltip_text = "Efeitos sonoros e ambiente"
+
+[node name="Mais" type="Button" parent="Pausa/Centro/Menu/Itens/AjusteEfeitos"]
+layout_mode = 2
+custom_minimum_size = Vector2(60, 56)
+text = "+"
+tooltip_text = "Aumentar 5%"
+mouse_default_cursor_shape = 2
+
+
+[node name="EditarTeclas" type="Button" parent="Pausa/Centro/Menu/Itens"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(340, 62)
+mouse_default_cursor_shape = 2
+text = "Atalhos das habilidades"
 
 [node name="Continuar" type="Button" parent="Pausa/Centro/Menu/Itens"]
 unique_name_in_owner = true
@@ -375,3 +382,47 @@ mouse_default_cursor_shape = 2
 tooltip_text = "Voltar ao ponto inicial (R)"
 icon = ExtResource("reiniciar")
 text = "Reiniciar"
+
+[node name="Teclas" type="PanelContainer" parent="Pausa/Centro"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"Cartao"
+script = ExtResource("teclas")
+
+[node name="Lista" type="VBoxContainer" parent="Pausa/Centro/Teclas"]
+layout_mode = 2
+custom_minimum_size = Vector2(620,0)
+theme_override_constants/separation = 17
+
+[node name="Titulo" type="Label" parent="Pausa/Centro/Teclas/Lista"]
+layout_mode = 2
+theme_type_variation = &"Titulo"
+theme_override_font_sizes/font_size = 36
+text = "Atalhos das habilidades"
+horizontal_alignment = 1
+
+[node name="Ajuda" type="Label" parent="Pausa/Centro/Teclas/Lista"]
+layout_mode = 2
+custom_minimum_size = Vector2(620,70)
+theme_override_colors/font_color = Color(1, 0.8, 0.43, 1)
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="Acoes" type="VBoxContainer" parent="Pausa/Centro/Teclas/Lista"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Restaurar" type="Button" parent="Pausa/Centro/Teclas/Lista"]
+layout_mode = 2
+custom_minimum_size = Vector2(0,58)
+mouse_default_cursor_shape = 2
+text = "Restaurar teclas padrão"
+
+[node name="Voltar" type="Button" parent="Pausa/Centro/Teclas/Lista"]
+layout_mode = 2
+theme_type_variation = &"Principal"
+custom_minimum_size = Vector2(0,58)
+mouse_default_cursor_shape = 2
+text = "Voltar à pausa"
