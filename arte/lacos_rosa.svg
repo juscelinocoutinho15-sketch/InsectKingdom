@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="492" height="166" viewBox="-16 -18 492 166"><defs><linearGradient id="a" x2="0" y2="1"><stop offset="0" stop-color="#ffe1f7"/><stop offset="0.3333333333333333" stop-color="#ff80ce"/><stop offset="0.6666666666666666" stop-color="#ed428c"/><stop offset="1" stop-color="#a92377"/></linearGradient><linearGradient id="b" x2="0" y2="1"><stop offset="0" stop-color="#801951"/><stop offset="0.5" stop-color="#dd397c"/><stop offset="1" stop-color="#ff96ce"/></linearGradient></defs><g stroke="#271329" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(-10 100 65)"><path fill="url(#b)" d="M94 63L50 121L46 97L20 98L71 55Z"/>
+<path fill="url(#a)" d="M99 51Q27 -11 12 15Q-1 46 15 87Q30 108 99 68Z"/>
+<path fill="url(#b)" d="M87 58Q34 39 28 62Q28 83 87 58Z" stroke-width="3"/>
+<path d="M22 37Q18 7 53 29" stroke="#fff0f4" fill="none" stroke-width="5"/><g transform="translate(200 0) scale(-1 1)"><path fill="url(#b)" d="M94 63L50 121L46 97L20 98L71 55Z"/>
+<path fill="url(#a)" d="M99 51Q27 -11 12 15Q-1 46 15 87Q30 108 99 68Z"/>
+<path fill="url(#b)" d="M87 58Q34 39 28 62Q28 83 87 58Z" stroke-width="3"/>
+<path d="M22 37Q18 7 53 29" stroke="#fff0f4" fill="none" stroke-width="5"/></g><rect x="83" y="37" width="34" height="44" rx="12" fill="url(#a)"/><path d="M92 55L95 47" stroke="#fff4ce" stroke-width="5"/></g><g transform="translate(460 0) scale(-1 1)"><g transform="rotate(-10 100 65)"><path fill="url(#b)" d="M94 63L50 121L46 97L20 98L71 55Z"/>
+<path fill="url(#a)" d="M99 51Q27 -11 12 15Q-1 46 15 87Q30 108 99 68Z"/>
+<path fill="url(#b)" d="M87 58Q34 39 28 62Q28 83 87 58Z" stroke-width="3"/>
+<path d="M22 37Q18 7 53 29" stroke="#fff0f4" fill="none" stroke-width="5"/><g transform="translate(200 0) scale(-1 1)"><path fill="url(#b)" d="M94 63L50 121L46 97L20 98L71 55Z"/>
+<path fill="url(#a)" d="M99 51Q27 -11 12 15Q-1 46 15 87Q30 108 99 68Z"/>
+<path fill="url(#b)" d="M87 58Q34 39 28 62Q28 83 87 58Z" stroke-width="3"/>
+<path d="M22 37Q18 7 53 29" stroke="#fff0f4" fill="none" stroke-width="5"/></g><rect x="83" y="37" width="34" height="44" rx="12" fill="url(#a)"/><path d="M92 55L95 47" stroke="#fff4ce" stroke-width="5"/></g></g></g></svg>

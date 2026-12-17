@@ -2,8 +2,14 @@ extends Node2D
 signal som(evento: String)
 signal batida(posicao: Vector2, forca: float)
 signal limpar_solo
+signal alvo_vencido
+var pesquisa := [0,0,0]
+
 ## Controla a duração e os contatos independentemente da taxa de desenho.
 const CARGA_MAX := 1.2
+const ACERTOS_ULT := 8
+var em_expedicao := false
+var energia := 0
 const DURACAO := 0.5
 const GOLPES := ["golpe", "varrida", "estocada"]
 const AVANCO_ESTOCADA := 72.0
@@ -72,6 +78,8 @@ func feedback(dano: int) -> void:
 
 
 func atualizar(dt: float, pedido: String, defesa: bool, carregar: bool) -> bool:
+	if jogador.captor and pedido in ["investir","esquivar"]:
+		pedido = ""
 	var redesenhar := ativo() or aviso_tempo > 0
 	poeira = maxf(0, poeira - dt)
 	aviso_tempo = maxf(0, aviso_tempo - dt)
@@ -89,6 +97,8 @@ func atualizar(dt: float, pedido: String, defesa: bool, carregar: bool) -> bool:
 		if pedido.is_empty() and defesa:
 			pedido = "defender"
 		if not ACOES.has(pedido) or (pedido == "investir" and recarga > 0):
+			return false
+		if pedido == "impacto" and em_expedicao and energia < ACERTOS_ULT:
 			return false
 		if pedido == "esquivar":
 			if espera_esquiva > 0:
@@ -108,17 +118,17 @@ func atualizar(dt: float, pedido: String, defesa: bool, carregar: bool) -> bool:
 		elif animacao == "esquiva":
 			som.emit("esquiva")
 		if animacao == "investida":
-			recarga = 1.25
+			recarga = 1.25 - 0.15 * pesquisa[1]
 	jogador.velocity = Vector2.ZERO
 	queue_redraw()
 	var antes := tempo
-	tempo += dt
+	tempo += dt*(1.5 if animacao in GOLPES and jogador.tem_efeito("po") else 1.)
 	match animacao:
 		"esquiva":
 			quadro = mini(15, floori(tempo * 16 / 0.36))
 			var fase_a := smoothstep(0.0, 0.29, antes)
 			var fase_b := smoothstep(0.0, 0.29, tempo)
-			if fase_b > fase_a:
+			if fase_b > fase_a and not jogador.captor:
 				var partida := global_position
 				jogador.move_and_collide(direcao * 145 * (fase_b - fase_a), false, 0.01)
 				jogador.velocity = (global_position - partida) / dt
@@ -137,7 +147,7 @@ func atualizar(dt: float, pedido: String, defesa: bool, carregar: bool) -> bool:
 			if antes < 0.09 and tempo >= 0.09:
 				som.emit(animacao)
 			quadro = mini(15, floori(tempo * 16 / DURACAO))
-			if animacao == "estocada":
+			if animacao == "estocada" and not jogador.captor:
 				var fase := smoothstep(0.14, 0.28, tempo) - smoothstep(0.14, 0.28, antes)
 				if fase > 0.0:
 					# Verificar também alvos próximos antes de avançar sobre eles.
@@ -155,7 +165,7 @@ func atualizar(dt: float, pedido: String, defesa: bool, carregar: bool) -> bool:
 				som.emit("investida")
 			quadro = mini(15, floori(tempo * 16 / DURACAO))
 			var trecho := minf(tempo, 0.38) - maxf(antes, 0.09)
-			if trecho > 0:
+			if trecho > 0 and not jogador.captor:
 				# Subpassos mantêm os alvos no caminho mesmo em atualizações longas.
 				var passos := ceili(trecho * 900 / 12)
 				var inicio := global_position
@@ -185,6 +195,11 @@ func atualizar(dt: float, pedido: String, defesa: bool, carregar: bool) -> bool:
 			else:
 				quadro = mini(15, 10 + floori((tempo - CONTATO) * 6 / (DURACAO - CONTATO)))
 			if antes < CONTATO and tempo >= CONTATO:
+				energia = 0
+				if jogador.feira.efeitos and jogador.feira.efeitos.ultimates>0:
+					jogador.feira.efeitos.ultimates -= 1
+					if jogador.feira.efeitos.ultimates>0:
+						energia = ACERTOS_ULT
 				som.emit("impacto")
 				centro = global_position
 				raio = 100 + carga * 125
@@ -201,7 +216,7 @@ func _atingir(alcance: float, dano: int, limite: float) -> void:
 		if alvo == jogador or alvo in acertados or not alvo.has_method("receber_dano"):
 			continue
 		var vetor: Vector2 = alvo.global_position - global_position
-		if vetor.length() > alcance or vetor.normalized().dot(direcao) < limite:
+		if vetor.length() > alcance or (alvo!=jogador.captor and vetor.normalized().dot(direcao) < limite):
 			continue
 		var raio_teste := PhysicsRayQueryParameters2D.create(global_position, alvo.global_position, jogador.collision_mask, [jogador.get_rid()])
 		if not get_world_2d().direct_space_state.intersect_ray(raio_teste).is_empty():
@@ -209,7 +224,19 @@ func _atingir(alcance: float, dano: int, limite: float) -> void:
 		if acertados.is_empty() and animacao != "impacto":
 			som.emit("acerto")
 		acertados[alvo] = true
-		alvo.receber_dano(dano)
+		var bonus := 0
+		if animacao in GOLPES:
+			bonus = 4 * pesquisa[0]
+		elif animacao == "impacto":
+			bonus = 10 * pesquisa[2]
+
+		var vida_anterior: int = alvo.vida if em_expedicao and "vida" in alvo else 0
+		var fator := (2. if jogador.tem_efeito("forca") else 1.)*(1.3 if jogador.tem_efeito("furioso") else 1.)
+		var venceu = alvo.receber_dano(roundi((dano + bonus)*fator))
+		if vida_anterior > 0 and alvo.vida < vida_anterior and animacao != "impacto":
+			energia = mini(energia + 1, ACERTOS_ULT)
+		if venceu == true:
+			alvo_vencido.emit()
 
 
 func _draw() -> void:

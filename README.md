@@ -102,3 +102,20 @@ godot --headless --script res://testes/combate.gd
 O teste verifica as oito direções, os espelhamentos, a velocidade, a cadência, a parada, o reinício e a colisão ao sul. Ele usa os valores originais. Se mudar a velocidade ou a posição dos limites de propósito, atualize os resultados esperados em `testes/laboratorio.gd`.
 
 
+
+### Mural de missões e cientista
+
+Na parede norte, à direita das cápsulas âmbar, aproxime-se do mural com a exclamação. Para pesquisar melhorias, procure o cientista de jaleco ao lado do microscópio. Pressione a tecla indicada na tela ou toque no botão. O padrão é E. Se uma habilidade já usa E, o jogo preserva o atalho e escolhe uma tecla livre. É possível mudar a interação no menu de atalhos. Esc fecha a conversa.
+
+O besouro começa com 3 pontos de pesquisa. As missões são repetíveis, uma por vez. Recolha as três amostras verdes para ganhar 2 pontos, derrote três hologramas do treino para ganhar 3 ou atravesse os três cristais dourados em investida para ganhar 4. A recompensa é automática. Volte ao mural para abandonar uma missão em andamento.
+
+Cada nível custa 1, 2 e 3 pontos, respectivamente. Por nível, a quitina acrescenta 4 de dano aos três golpes básicos, as fibras reduzem em 0,15 s a recarga da investida e a ressonância acrescenta 10 de dano ao impacto. O progresso fica em `user://laboratorio.cfg` e permanece ao reiniciar o posicionamento do besouro.
+
+
+### Veterinária e slimes
+
+Abra o Terrário com a veterinária para escolher até dois slimes. Eles seguem o caminho do besouro. Durante combate com acertos contínuos, um slime de cada vez executa uma animação própria, sem dano ou bônus. A primeira ocorre após 2,5 segundos de combate e as seguintes a cada 5 a 8 segundos. Cada salto dura meio segundo e deixa uma poça por 1,25 segundo. A bancada de acessórios permanece no cenário com as compras desativadas.
+
+Cada missão concede um ovo de cor aleatória. Na aba Incubadoras, escolha uma das quatro cápsulas livres e depois o ovo. A eclosão leva um minuto de tempo real, inclusive fora do jogo. O slime herda a cor do ovo e recebe um humor permanente entre Feliz, Indiferente, Caipira, Esnobe, Medroso e Comilão. O humor é visual. Use Acolher para adicionar o recém-nascido à coleção.
+
+O arquivo de progresso preserva a seção antiga de pets. A migração converte os antigos companheiros e ovos nas cores verde, vermelha e roxa e mantém a equipe. Os novos dados ficam na seção slimes.

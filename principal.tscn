@@ -1,5 +1,8 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
+[ext_resource type="Script" path="res://mundo/expedicao.gd" id="expedicao"]
+
+[ext_resource type="Script" path="res://mundo/bancadas.gd" id="bancadas"]
 [ext_resource type="Script" path="res://audio/som.gd" id="7_som"]
 
 [ext_resource type="PackedScene" path="res://mundo/laboratorio.tscn" id="1_mundo"]
@@ -14,9 +17,13 @@
 
 script = ExtResource("3_jogo")
 
+[node name="Expedicao" type="Node2D" parent="."]
+script = ExtResource("expedicao")
+
 [node name="Laboratorio" parent="." instance=ExtResource("1_mundo")]
 
 [node name="Marcas" type="Node2D" parent="."]
+z_index = -3
 
 [node name="Besouro" parent="." instance=ExtResource("2_besouro")]
 position = Vector2(1412, 555)
@@ -32,7 +39,7 @@ limit_right = 2823
 limit_bottom = 1088
 
 [node name="MostrarColisoes" type="Node2D" parent="." node_paths=PackedStringArray("obstaculos", "pes")]
-z_index = 2
+z_index = 300
 visible = false
 script = ExtResource("4_formas")
 obstaculos = NodePath("../Laboratorio/Obstaculos")
@@ -42,3 +49,8 @@ pes = NodePath("../Besouro/Colisao")
 
 [node name="Som" type="Node" parent="."]
 script = ExtResource("7_som")
+
+[node name="Bancadas" type="CanvasLayer" parent="."]
+layer = 3
+process_mode = 3
+script = ExtResource("bancadas")

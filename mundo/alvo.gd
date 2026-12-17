@@ -10,15 +10,16 @@ func _ready() -> void:
 	add_to_group("alvos")
 
 
-func receber_dano(valor: int) -> void:
+func receber_dano(valor: int) -> bool:
 	if vida <= 0:
-		return
+		return false
 	vida = maxi(0, vida - valor)
 	efeito = 0.45
 	dano = valor
 	if vida == 0:
 		espera = 2.0
 	queue_redraw()
+	return vida == 0
 
 
 func _process(delta: float) -> void:

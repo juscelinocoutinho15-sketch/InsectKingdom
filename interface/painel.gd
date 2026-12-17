@@ -10,6 +10,7 @@ const ICONE_JANELA := preload("res://interface/icones/janela.svg")
 const ICONE_TELA_CHEIA := preload("res://interface/icones/tela_cheia.svg")
 
 @export var mostrar_direcional := false  ## Permite testar o direcional no computador.
+var treino_disponivel := true
 
 
 func _ready() -> void:
@@ -76,8 +77,18 @@ func _mostrar_teclas(aberto: bool) -> void:
 		%EditarTeclas.grab_focus()
 
 
+func habilitar_treino(ativo: bool) -> void:
+	treino_disponivel = ativo
+	for botao in $Quadro.get_children():
+		if botao is TouchScreenButton and botao.action == "treinar":
+			botao.visible = ativo
+	_legenda_teclas()
+
+
 func _legenda_teclas() -> void:
 	var texto := "WASD  Correr    %s  Esquiva    %s  Chifres    %s  Investida    %s  Casco    %s  Impacto    T  Treino    Esc  Menu"
+	if not treino_disponivel:
+		texto = texto.replace("    T  Treino","")
 	var legenda: Label = %Atalhos.get_node("Comandos")
 	legenda.text = texto % [%Teclas.nome("esquivar"),%Teclas.nome("golpear"),%Teclas.nome("investir"),%Teclas.nome("defender"),%Teclas.nome("impacto")]
 	var fonte := legenda.get_theme_font("font")

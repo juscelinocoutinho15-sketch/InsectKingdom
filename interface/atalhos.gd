@@ -5,7 +5,7 @@ signal voltar
 
 const HABILIDADES := {
 	"golpear":"Ataque de chifres", "investir":"Investida", "defender":"Bloqueio",
-	"esquivar":"Esquiva", "impacto":"Impacto carregado"
+	"esquivar":"Esquiva", "impacto":"Impacto carregado", "interagir":"Interagir"
 }
 const FIXAS := ["esquerda","direita","cima","baixo","reiniciar","treinar","colisoes","tela_cheia","pausar"]
 const DICA := "Selecione uma habilidade e pressione a nova tecla.\nTeclas repetidas trocam de função."
@@ -44,6 +44,17 @@ func carregar() -> void:
 		var salvas := {}
 		for acao in HABILIDADES:
 			var tecla = dados.get_value("teclas",acao,0)
+			if acao == "interagir" and not dados.has_section_key("teclas",acao):
+				for candidato in [KEY_E,KEY_F,KEY_G,KEY_U,KEY_Y,KEY_H]:
+					if candidato not in salvas.values():
+						tecla = candidato
+						break
+			if tecla in [KEY_1,KEY_2] or (OS.is_debug_build() and tecla in [KEY_B,KEY_N]):
+				# Preserva os outros atalhos de configurações anteriores.
+				for candidato in [padrao[acao],KEY_F,KEY_G,KEY_U,KEY_Y,KEY_H,KEY_J,KEY_K]:
+					if _valida(candidato) and candidato not in salvas.values() and not HABILIDADES.keys().any(func(a): return dados.get_value("teclas",a,0)==candidato):
+						tecla = candidato
+						break
 			if not tecla is int or not _valida(tecla) or salvas.values().has(tecla):
 				break
 			salvas[acao] = tecla
@@ -54,6 +65,8 @@ func carregar() -> void:
 
 
 func _valida(codigo: int) -> bool:
+	if codigo in [KEY_1,KEY_2] or (OS.is_debug_build() and codigo in [KEY_B,KEY_N]):
+		return false
 	if codigo <= 0 or codigo > KEY_SPECIAL + 1024 or codigo in [KEY_ESCAPE,KEY_TAB,KEY_ENTER,KEY_KP_ENTER,KEY_META,KEY_ALT,KEY_CAPSLOCK]:
 		return false
 	for acao in FIXAS:

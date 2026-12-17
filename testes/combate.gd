@@ -23,6 +23,7 @@ func simular(n: int) -> void:
 
 func executar() -> void:
 	var cena := preload("res://principal.tscn").instantiate()
+	cena.get_node("Bancadas").arquivo = OS.get_environment("TEMP").path_join("ik-combate-%d.cfg" % OS.get_process_id())
 	cena.get_node("Painel").mostrar_direcional = true
 	root.add_child(cena)
 	b = cena.get_node("Besouro")
@@ -171,3 +172,4 @@ func executar() -> void:
 	cena.queue_free()
 	await create_timer(0.25).timeout
 	quit(int(erros>0))
+

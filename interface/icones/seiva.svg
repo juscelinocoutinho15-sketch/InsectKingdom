@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+ <defs>
+  <linearGradient id="amber" x1="0" x2=".4" y1="0" y2="1">
+   <stop stop-color="#fffac0"/><stop offset=".25" stop-color="#ffc234"/>
+   <stop offset=".68" stop-color="#ec6707"/><stop offset="1" stop-color="#8c250c"/>
+  </linearGradient>
+  <radialGradient id="honey" cx=".44" cy=".79" r=".63">
+   <stop stop-color="#ffffb0"/><stop offset=".36" stop-color="#ffdf24"/>
+   <stop offset=".78" stop-color="#ff9d05"/><stop offset="1" stop-color="#ff7600" stop-opacity="0"/>
+  </radialGradient>
+ </defs>
+ <path d="M75 7C73 44 107 54 107 81C107 132 20 135 20 80C20 50 56 45 75 7Z" fill="url(#amber)" stroke="#341122" stroke-width="12" stroke-linejoin="round"/>
+ <path d="M75 7C73 44 107 54 107 81C107 132 20 135 20 80C20 50 56 45 75 7Z" fill="none" stroke="#ffce58" stroke-width="4" stroke-linejoin="round"/>
+ <path d="M69 27C70 53 97 62 97 83C97 119 30 121 30 82C30 56 58 55 69 27Z" fill="url(#honey)"/>
+ <path d="M33 73Q36 60 57 47Q44 61 43 72C41 81 31 81 33 73" fill="#ffffd7"/>
+ <path d="M53 108Q87 110 99 83Q95 112 53 108" fill="#fff47d"/>
+ <circle cx="38" cy="86" r="4" fill="#fff8bf"/>
+ <circle cx="80" cy="85" r="5" fill="#ffc32a" stroke="#fff493" stroke-width="2"/>
+ <circle cx="74" cy="74" r="2.5" fill="#ffeb87"/>
+ <path d="M96 17L99 29L109 32L99 35L96 46L93 35L83 32L93 29Z" fill="#fffbd0"/>
+</svg>

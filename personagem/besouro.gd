@@ -9,6 +9,15 @@ signal som(evento: String)
 # A barra de ritmo altera apenas a cadência das patas.
 var ritmo := 1.0
 var direcao_toque := Vector2.ZERO
+var remoto := false
+var menu_rede := false
+var replica := false
+var comando_rede := ""
+var botoes_rede := 0
+var ultimo_pacote := 0
+
+func interagindo() -> bool:
+	return bool(botoes_rede & 4) if remoto else Input.is_action_pressed("interagir")
 
 enum Acao { REPOUSO, CORRIDA, APOIO, CHIFRE }
 enum Rumo { LESTE, SUDESTE, SUL, SUDOESTE, OESTE, NOROESTE, NORTE, NORDESTE }
@@ -42,14 +51,47 @@ var _destino_apoio := 0
 
 @onready var _origem := position
 @onready var _sprite: AnimatedSprite2D = $Animacao
+var elevacao := 0.0:
+	set(valor):
+		if elevacao!=valor:
+			elevacao = valor
+			_sprite.position.y = -valor
+			queue_redraw()
 
 
 @onready var combate = $Combate
-var vida := 100
+const VIDA_MAX := 100
+var vida := VIDA_MAX
+var captor: Node
+var nivel := 1
+const ESPACOS_RAPIDOS := 2
+var itens_rapidos: Array[Dictionary] = [{},{}]
+var feira := preload("res://mundo/feira.gd").new()
+
+func vida_maxima() -> int:
+	return VIDA_MAX + (100 if tem_efeito("vigor") else 0)
+
+func tem_efeito(tipo: String) -> bool:
+	return feira.efeitos!=null and feira.efeitos.ativos.has(tipo)
+
+func equipar_item(espaco: int, id: StringName, icone: Texture2D, quantidade := 1) -> bool:
+	if espaco<0 or espaco>=ESPACOS_RAPIDOS or id.is_empty() or not icone or quantidade<=0:
+		return false
+	itens_rapidos[espaco] = {"id":id,"icone":icone,"quantidade":quantidade}
+	return true
+
+func retirar_item(espaco: int) -> void:
+	if espaco>=0 and espaco<ESPACOS_RAPIDOS:
+		itens_rapidos[espaco] = {}
 
 
 func receber_dano(valor: int, simulado := false) -> int:
+	if vida<=0:
+		return 0
 	var recebido := 0 if combate.protegido() else maxi(valor, 0)
+	if not simulado and recebido>0 and feira.efeitos and feira.efeitos.escudo>0:
+		feira.efeitos.escudo -= 1
+		recebido = 0
 	if not simulado:
 		vida = maxi(0, vida - recebido)
 	combate.feedback(recebido)
@@ -61,8 +103,11 @@ func _ready() -> void:
 
 
 func reiniciar() -> void:
+	captor = null
+	if feira.efeitos:
+		feira.efeitos.limpar()
 	combate.limpar()
-	vida = 100
+	vida = VIDA_MAX
 	position = _origem
 	_fracao = Vector2.ZERO
 	velocity = Vector2.ZERO
@@ -78,6 +123,8 @@ func reiniciar() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if vida<=0 or replica or menu_rede:
+		return
 	var teclado := Input.get_vector("esquerda", "direita", "cima", "baixo")
 	var entrada := teclado + direcao_toque
 	var pedido := ""
@@ -85,10 +132,22 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed(comando):
 			pedido = comando
 			break
+	var defesa := Input.is_action_pressed("defender")
+	var carga := Input.is_action_pressed("impacto")
+	if remoto:
+		if Time.get_ticks_msec()-ultimo_pacote>350:
+			direcao_toque = Vector2.ZERO
+			botoes_rede = 0
+			comando_rede = ""
+		entrada = direcao_toque
+		pedido = comando_rede
+		comando_rede = ""
+		defesa = bool(botoes_rede & 1)
+		carga = bool(botoes_rede & 2)
 	if not combate.ativo() and pedido != "" and not entrada.is_zero_approx():
 		_rumo = posmod(roundi(entrada.angle() / (PI / 4.0)), 8)
 		queue_redraw()
-	if combate.atualizar(delta, pedido, Input.is_action_pressed("defender"), Input.is_action_pressed("impacto")):
+	if combate.atualizar(delta, pedido, defesa, carga):
 		_acao = Acao.REPOUSO
 		_tempo_repouso = 0
 		_tempo_passo = 0
@@ -102,12 +161,15 @@ func _physics_process(delta: float) -> void:
 
 
 func avancar(entrada: Vector2, delta: float) -> void:
+	if captor:
+		entrada = Vector2.ZERO
 	var anterior := _rumo
 	var posicao_anterior := global_position
 
 	if not entrada.is_zero_approx():
 		_rumo = posmod(roundi(entrada.angle() / (PI / 4.0)), 8)
-		var passo := entrada.normalized() * velocidade * delta
+		var fator := 2. if tem_efeito("agilidade") else (.5 if tem_efeito("lentidao") else 1.)
+		var passo := entrada.normalized() * velocidade * delta * fator
 		_fracao.x = _mover_eixo(Vector2.AXIS_X, passo.x)
 		_fracao.y = _mover_eixo(Vector2.AXIS_Y, passo.y)
 	else:
@@ -201,7 +263,7 @@ func _atualizar_sprite() -> void:
 	_sprite.flip_h = _rumo in INVERTIDAS
 
 func _draw() -> void:
-	draw_set_transform(Vector2(0, 1), 0.0, Vector2(RAIOS_SOMBRA[_rumo] / 11.0, 1.0))
+	draw_set_transform(Vector2(0, 1-elevacao), 0.0, Vector2(RAIOS_SOMBRA[_rumo] / 11.0, 1.0))
 	draw_circle(Vector2.ZERO, 11.0, Color(0.09, 0.055, 0.141, 0.42), true, -1.0, true)
 
 

@@ -3,13 +3,14 @@ signal som(evento: String, origem: Vector2)
 ## Coordenadas da ilustração original. Herda posição, escala e profundidade do mapa.
 
 const MEL := Color("ffb133")
+const INCUBADORAS := [727,814,948,1035]
 const MENTA := Color("75ffbd")
 const ROSA := Color("ff72ef")
 const GELO := Color("8bdeff")
-const LAMPIOES := [Vector2(120,255), Vector2(818,122), Vector2(1640,198), Vector2(1445,485)]
-const FUNGOS := [Vector2(283,105), Vector2(350,224), Vector2(102,468),
-	Vector2(296,515), Vector2(1833,595), Vector2(2042,235)]
-const ROTAS := [Vector2(211,110), Vector2(414,380), Vector2(790,255),
+const LAMPIOES := [Vector2(120,251), Vector2(1445,485)]
+const FUNGOS := [Vector2(346,102), Vector2(102,468),
+	Vector2(296,515), Vector2(1833,595)]
+const ROTAS := [Vector2(247,138), Vector2(414,380), Vector2(790,255),
 	Vector2(1103,412), Vector2(1496,300), Vector2(1815,442), Vector2(1975,290)]
 const CIRCUITO := [Vector2(1599,55), Vector2(1616,77), Vector2(1638,77),
 	Vector2(1659,77), Vector2(1675,55), Vector2(1659,77), Vector2(1678,104),
@@ -39,14 +40,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var anterior := tempo
 	tempo += delta
-	if floori(anterior*1.2) != floori(tempo*1.2):
-		som.emit("mel",to_global(Vector2(273,286)))
-	if floori(anterior*0.19) != floori(tempo*0.19):
-		som.emit("painel",to_global(Vector2(610,76)))
 	for i in 3:
 		var periodo := 1.16+i*.27
 		if floori(anterior/periodo) != floori(tempo/periodo):
-			som.emit("bolha",to_global([Vector2(499,531),Vector2(993,85),Vector2(1654,512)][i]))
+			som.emit("bolha",to_global([Vector2(499,531),Vector2(885,85),Vector2(1654,512)][i]))
 	queue_redraw()
 
 
@@ -79,13 +76,16 @@ func _draw() -> void:
 		var chama := 0.5 + 0.23*sin(4*t) + 0.17*sin(7.3*t) + 0.1*sin(12.4*t)
 		_halo(p, 62+18*chama, MEL, 0.17+0.23*chama)
 		_halo(p+Vector2(0,3-4*chama), 16+6*chama, Color("fff394"), 0.45+0.46*chama)
-	_tanque(Vector2(953,113), 27, 60, MEL, 0.1)
-	_tanque(Vector2(1040,113), 27, 60, MEL, 0.6)
+	for i in INCUBADORAS.size():
+		var base := Vector2(INCUBADORAS[i],115)
+		_tanque(base,27,65,MEL,0.1+i*0.23)
+		_vidro_incubadora(base)
+
 	_tanque(Vector2(478,557), 17, 54, MENTA, 0.3)
 	_tanque(Vector2(522,548), 16, 45, MENTA, 0.8)
 	_tanque(Vector2(1636,513), 11, 13, MEL, 0.5)
 	_tanque(Vector2(1674,530), 7, 21, ROSA, 0.9)
-	_mel()
+
 	_instrumentos()
 	for i in FUNGOS.size():
 		_esporos(FUNGOS[i], i)
@@ -94,6 +94,22 @@ func _draw() -> void:
 	_vidros()
 	_borboleta()
 
+
+func _vidro_incubadora(base: Vector2) -> void:
+	# Reflexos fixos na face curva do vidro, independentes da oscilação do ovo.
+	var brilho := Color("fffad3")
+	for faixa in [[-21,9,0.19],[-12,3,0.13],[18,4,0.12]]:
+		var x: float = faixa[0]
+		var w: float = faixa[1]
+		var luz := Color(brilho,faixa[2])
+		var suave := Color(brilho,0.01)
+		draw_polygon(PackedVector2Array([
+			base+Vector2(x,-58),base+Vector2(x+w,-56),
+			base+Vector2(x+w+2,-6),base+Vector2(x,-8)
+		]),PackedColorArray([luz,suave,suave,luz*0.55]))
+	draw_polyline(PackedVector2Array([base+Vector2(-25,-50),base+Vector2(-12,-46),
+		base+Vector2(6,-45),base+Vector2(23,-48)]),Color("fff8c827"),1.4,true)
+	_halo(base-Vector2(0,3),26,Color("ffdc48"),0.26)
 
 func _borboleta() -> void:
 	# Sai da placa com folhas, descreve uma volta e pousa no mesmo ponto.
@@ -147,24 +163,7 @@ func _esporos(origem: Vector2, i: int) -> void:
 		draw_circle(pos,1.0+0.55*(j%3),Color("ffe3fd",0.9*a))
 
 
-func _mel() -> void:
-	for i in 3:
-		var f := fposmod(tempo*0.65+i*0.37,1.0)
-		var centro := Vector2(233+i*16,244+5*sin(i*4.0))
-		draw_set_transform(centro,0,Vector2(1,0.42))
-		draw_arc(Vector2.ZERO,2+11*f,0,TAU,20,Color("fff59a",0.83*(1-f)),1.6,true)
-	draw_set_transform(Vector2.ZERO)
-	var y := fposmod(tempo*1.2,1.0)
-	draw_line(Vector2(267,260)+Vector2(3,20)*y,Vector2(269,265)+Vector2(3,20)*y,Color("fff386",sin(PI*y)),2,true)
-	_halo(Vector2(246,248),58,MEL,0.22+0.09*sin(tempo*3))
-
-
 func _instrumentos() -> void:
-	var fase := fposmod(tempo*0.19,1.0)
-	var x := 542+145*fase
-	var brilho := sin(fase*PI)
-	draw_rect(Rect2(x-12,40,12,59),Color("ffbe53",0.13*brilho))
-	draw_line(Vector2(x,40),Vector2(x,99),Color("fff4bb",0.96*brilho),1.7,true)
 	var sinal := fposmod(tempo*2.45,CIRCUITO.size()-1)
 	var ponto: Vector2 = CIRCUITO[int(sinal)].lerp(CIRCUITO[int(sinal)+1],fmod(sinal,1.0))
 	_halo(ponto,19,MEL,0.92)
@@ -176,8 +175,7 @@ func _instrumentos() -> void:
 	draw_line(alvo-Vector2(9,0),alvo+Vector2(9,0),Color("fff9c5"),2,true)
 	for i in 3:
 		var ativo := pow(maxf(0.0,cos(tempo*1.6-i*TAU/3)),3)
-		_halo(Vector2(1216+48*i,113),30,GELO,0.38*ativo)
-		_halo(Vector2(360+22*i,117),15,[ROSA,GELO,ROSA][i],0.54*ativo)
+		_halo(Vector2(1263,12),24,MEL,0.65*ativo)
 	for p in [Vector2(1009,687),Vector2(1158,687),Vector2(1082,604)]:
 		_halo(p,32+26*_porta,MEL,0.2+0.18*sin(tempo*2.5)+0.55*_porta)
 

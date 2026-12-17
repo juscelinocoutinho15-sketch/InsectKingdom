@@ -31,7 +31,7 @@ func executar() -> void:
 	tecla(KEY_ESCAPE)
 	painel.get_node("%EditarTeclas").pressed.emit()
 	await process_frame
-	verificar(paused and menu.is_visible_in_tree() and menu.botoes.size()==5,"Menu de atalhos")
+	verificar(paused and menu.is_visible_in_tree() and menu.botoes.size()==6,"Menu de atalhos")
 	verificar(menu.size.y <= 1088, "Altura do menu")
 	menu.botoes["impacto"].pressed.emit()
 	tecla(KEY_R)

@@ -103,9 +103,9 @@ func _executar() -> void:
 	besouro.reiniciar()
 	_verificar(besouro.position == ORIGEM and besouro.velocity.is_zero_approx(), "Reinício")
 	_verificar(sprite.animation == "repouso_diagonal" and sprite.frame == 0, "Pose inicial")
-	# O obstáculo ao sul começa em Y = 864 e os pés têm raio de 16 px.
+	# A porta começa em Y = 934 e os pés têm raio de 16 px.
 	_simular(Vector2.DOWN, 110)
-	_verificar(besouro.position.y > 844.5 and besouro.position.y <= 848.0, "Colisão ao sul")
+	_verificar(besouro.position.y > 914.5 and besouro.position.y <= 918.0, "Colisão ao sul")
 	_verificar(besouro.estado() == "Repouso", "Ainda caminha contra o obstáculo")
 
 	for lado in [-1, 1]:
@@ -119,6 +119,20 @@ func _executar() -> void:
 		_verificar(cena.camera.position.x == ORIGEM.x, "Recentrar câmera")
 	# Coordenadas da arte, independentes dos polígonos da cena.
 	var mapa: Sprite2D = cena.get_node("Laboratorio/Mapa")
+	var cientista := mapa.get_node("Cientista") as Node2D
+	# Aproximação lateral junto à janela, atrás da cientista.
+	besouro.reiniciar()
+	besouro.position = mapa.to_global(Vector2(1805, 151))
+	_simular(Vector2.RIGHT, 10)
+	cena._atualizar_profundidade()
+	_verificar(mapa.to_local(besouro.position).x > 1850, "Passagem atrás da cientista")
+	_verificar(mapa.z_index + cientista.z_index > besouro.z_index, "Cientista na frente do besouro")
+	_simular(Vector2.DOWN, 25)
+	_verificar(mapa.to_local(besouro.position).y < 205, "Colisão traseira da cientista")
+	besouro.position = mapa.to_global(Vector2(1874, 270))
+	_simular(Vector2.UP, 20)
+	cena._atualizar_profundidade()
+	_verificar(mapa.z_index + cientista.z_index < besouro.z_index, "Besouro na frente da cientista")
 	for caso in [
 		[495, 526, "Base das cápsulas"],
 		[540, 521, "Base da cápsula"],
@@ -127,17 +141,24 @@ func _executar() -> void:
 		[1650, 520, "Carrinho"],
 		[832, 531, "Mesa de amostras"],
 		[1230, 524, "Caixas de carga"],
-		[655, 460, "Pedras ao sul"],
+		[190, 312, "Pedras do terrário"],
 		[300, 447, "Fenda oeste"],
 		[1880, 503, "Fenda leste"],
 		[2020, 517, "Expositor"],
 		[101, 430, "Cogumelos a oeste"],
-		[1640, 247, "Lampião leste"],
-		[120, 306, "Lampião oeste"],
-		[1260, 194, "Vitrine"],
-		[1425, 239, "Pedras ao norte"],
-		[245, 289, "Poço"],
-		[2054, 290, "Cogumelos a leste"],
+		[1640, 147, "Painel leste"],
+		[120, 302, "Lampião oeste"],
+		[1260, 210, "Mural"],
+		[1877, 218, "Cientista"],
+		[463, 207, "Veterinária"],
+		[577, 140, "Pet shop"],
+		[245, 254, "Terrário ampliado"],
+		[365, 203, "Lateral do terrário"],
+		[727, 147, "Incubadora 1"],
+		[814, 147, "Incubadora 2"],
+		[948, 147, "Incubadora 3"],
+		[1035, 147, "Incubadora 4"],
+		[2054, 205, "Microscópio"],
 	]:
 		besouro.reiniciar()
 		besouro.position = mapa.to_global(Vector2(caso[0], 362))
@@ -153,15 +174,21 @@ func _executar() -> void:
 		var borda_x := mapa.to_global(Vector2(411 if lado < 0 else 558, 565)).x
 		var folga: float = (besouro.position.x - borda_x) * lado
 		_verificar(folga >= 26 and folga <= 38, "Lateral das cápsulas: %.1f" % folga)
+	# O nicho ao lado do terrário está livre até o rodapé.
+	besouro.reiniciar()
+	besouro.position = mapa.to_global(Vector2(480, 142))
+	var inicio_nicho: Vector2 = besouro.position
+	besouro.avancar(Vector2.LEFT, 73.0 / besouro.velocidade)
+	_verificar(besouro.position.distance_to(inicio_nicho + Vector2.LEFT * 73) < 0.1, "Passagem ao lado do terrário")
 	# Travessias atrás dos objetos, em coordenadas da textura original.
 	for rota in [
-		[1550, 1730, 175, "LuzLeste"],
-		[790, 868, 144, "LuzNorte"],
+		
+		
 		[1370, 1520, 470, "LuzSul"],
 		[430, 590, 484, "MelhoriasBase"],
 		[1550, 1710, 480, "Carrinho"],
 		[715, 925, 500, "Amostras"],
-		[1125, 1430, 141, "Vitrine"],
+		
 		[1140, 1360, 502, "Carga"],
 	]:
 		var frente: Polygon2D = mapa.get_parent().get_node("Frente" + rota[3])
@@ -188,7 +215,7 @@ func _executar() -> void:
 					coberto = true
 		_verificar(coberto == ponto[2], "Recorte de tubo em %s" % pixel)
 	# Aproximação por trás até a borda superior das pedras.
-	for pedra in [Vector2(667, 211), Vector2(1428, 206), Vector2(1910, 251), Vector2(658, 448), Vector2(1958, 459)]:
+	for pedra in [Vector2(188, 287)]:
 		besouro.reiniciar()
 		besouro.position = mapa.to_global(pedra - Vector2(0, 14))
 		_simular(Vector2.DOWN, 30)
@@ -218,18 +245,18 @@ func _executar() -> void:
 			parte.atualizar_profundidade(forma.to_global(Vector2(x, pe + 16)))
 			_verificar(not parte.visible, "À frente de " + parte.name)
 	print("Profundidade: %d recortes, %d colunas." % [cena.recortes.size(), colunas])
-	# O caminho entre as fendas deve estar livre nos dois sentidos.
+	# O caminho entre o terrário e as incubadoras deve estar livre nos dois sentidos.
 	for sentido in [-1, 1]:
 		besouro.reiniciar()
-		besouro.position = mapa.to_global(Vector2(464, 155 if sentido > 0 else 365))
+		besouro.position = mapa.to_global(Vector2(525, 160 if sentido > 0 else 370))
 		var inicio_livre: Vector2 = besouro.position
 		var percurso: float = 273.0 / besouro.velocidade
 		var completos := floori(percurso / DELTA)
 		_simular(Vector2(0, sentido), completos)
 		besouro.avancar(Vector2(0, sentido), percurso - completos * DELTA)
-		_verificar(abs(besouro.position.distance_to(inicio_livre) - 273.0) < 0.1, "Passagem entre as fendas")
+		_verificar(abs(besouro.position.distance_to(inicio_livre) - 273.0) < 0.1, "Passagem entre terrário e incubadoras")
 	# Uma passada longa não pode pular o lampião.
-	for caso in [[1640, 174, 224]]:
+	for caso in [[1445, 375, 513]]:
 		besouro.reiniciar()
 		besouro.position = mapa.to_global(Vector2(caso[0], caso[1]))
 		besouro.avancar(Vector2.DOWN, 1.0)

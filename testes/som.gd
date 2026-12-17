@@ -23,11 +23,22 @@ func executar() -> void:
 	b.set_physics_process(false)
 	som.nivel_efeitos.set_value_no_signal(75)
 	await process_frame
+	for i in 3:
+		b.feira.efeitos.mostrar("seiva","+1 seiva")
+	verificar(som.gotas_pendentes==2 and b.feira.efeitos.pulsos.size()==1,"Três gotas com um aviso visual")
+	await create_timer(.36).timeout
+	var coletas := 0
+	for voz in som.vozes:
+		if voz.stream==som.sons["item_seiva"]:
+			coletas += 1
+	verificar(coletas==3 and som.gotas_pendentes==0,"Um som por gota simultânea")
 	var faixa: AudioStreamWAV = som.musica.stream
 	print("Trilha: ",faixa.get_length()," s, loop ",faixa.loop_mode," até ",faixa.loop_end)
 	var ultimo := int(faixa.get_length()*faixa.mix_rate)-1
 	verificar(faixa.loop_mode == AudioStreamWAV.LOOP_FORWARD and faixa.loop_begin == 0 and faixa.loop_end == ultimo,"Repetição da trilha")
-	verificar(som.musica.playing and som.sons.size()==19, "Inicialização do áudio")
+	verificar(som.musica.playing and som.sons.size()==som.NIVEIS.size(), "Inicialização do áudio")
+	for nova in [som.TERRARIO,som.ESPECIAL,som.GOLIAT]:
+		verificar(nova.loop_mode==AudioStreamWAV.LOOP_FORWARD and nova.loop_begin==0 and nova.loop_end>=nova.get_length()*nova.mix_rate-2,"Loop completo de "+nova.resource_path)
 	for efeito in som.sons:
 		verificar(som.sons[efeito].get_length()>0,efeito)
 	b.som.connect(func(nome): eventos.append(nome))
