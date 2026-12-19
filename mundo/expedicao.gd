@@ -3,13 +3,14 @@ extends Node2D
 const Rota := preload("res://interface/rota.gd")
 const ARTE := "res://arte/clareira_pintada.png"
 const Clareira := preload("res://mundo/clareira.gd")
+const Enquadramento := preload("res://mundo/enquadramento.gd")
+const Posicionamento := preload("res://interface/posicionamento.gd")
+const PresenteTeste := preload("res://interface/presente_teste.gd")
 var terreno := Clareira.new()
 var hordas := preload("res://mundo/hordas.gd").new()
 var projeteis := Node2D.new()
 var gotas_seiva := Node2D.new()
 var resgate := preload("res://mundo/resgate.gd").new()
-var estado := Label.new()
-var vida_chefe := Control.new()
 var brilhos := preload("res://mundo/brilhos.gd").new()
 var mata: Texture2D
 const TEMA := preload("res://interface/tema.tres")
@@ -18,19 +19,24 @@ var origem_teste := -1
 var posicao_teste := Vector2.ZERO
 var marcada := false
 var visitante := false
+var presente_especial_mostrado := false
 var reunidos := {}
 var vivos := 0
 var carregando := false
 var abertura := 0.0
 var tempo := 0.0
-var hud := CanvasLayer.new()
-var equipe := HBoxContainer.new()
+const INTERVALO_TROCA_ALVO := 1.1
+const MARGEM_TROCA_ALVO := 0.28
+var hud := preload("res://interface/expedicao_hud.tscn").instantiate() as CanvasLayer
+var equipe := hud.get_node("Equipe") as HBoxContainer
 const Medalhao := preload("res://interface/vida.gd")
-var mini := Rota.new()
-var titulo := Label.new()
-var aviso := Label.new()
-var tela := ColorRect.new()
-var barra := ProgressBar.new()
+var mini = hud.get_node("Mapa")
+var titulo := hud.get_node("Titulo") as Label
+var estado := hud.get_node("Estado") as Label
+var aviso := hud.get_node("Aviso") as Label
+var vida_chefe := hud.get_node("VidaChefe") as Control
+var tela := hud.get_node("Tela") as ColorRect
+var barra := hud.get_node("Tela/Palco/Barra") as ProgressBar
 var fundo := Sprite2D.new()
 @onready var jogo := get_parent()
 @onready var lab := $"../Bancadas"
@@ -52,63 +58,34 @@ func _ready() -> void:
 	add_child(gotas_seiva)
 	add_child(resgate)
 	add_child(brilhos)
-	hud.layer = 2
 	add_child(hud)
+	var aviso_presente := PresenteTeste.new()
+	aviso_presente.name = "PresenteTeste"
+	hud.add_child(aviso_presente)
 	mini.compacto = true
-	mini.position = Vector2(1370,101)
-	mini.size = Vector2(280,133)
-	hud.add_child(mini)
-	mini.hide()
-	_rotulo(hud,titulo,Vector2(26,101),Vector2(630,50),26)
+	_rotulo(titulo,26)
 	var placa := StyleBoxFlat.new()
 	placa.bg_color = Color("140f24df")
 	placa.set_corner_radius_all(14)
 	titulo.add_theme_stylebox_override("normal",placa)
-	titulo.hide()
-	_rotulo(hud,estado,Vector2(26,156),Vector2(230,43),23)
-	equipe.position = Vector2(20,875)
-	equipe.add_theme_constant_override("separation",8)
-	equipe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud.add_child(equipe)
-	equipe.hide()
+	_rotulo(estado,23)
 	estado.add_theme_stylebox_override("normal",placa)
-	estado.hide()
-	vida_chefe.position = Vector2(466,101)
-	vida_chefe.size = Vector2(740,86)
-	vida_chefe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud.add_child(vida_chefe)
 	vida_chefe.draw.connect(_barra_chefe)
-	vida_chefe.hide()
-	_rotulo(hud,aviso,Vector2(380,888),Vector2(912,60),26)
-	aviso.hide()
-	tela.color = Color("150e25")
-	hud.add_child(tela)
-	tela.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_rotulo(tela,Label.new(),Vector2(0,206),Vector2(1672,80),48).text = "Terrário Contaminado"
-	var roteiro := Rota.new()
-	tela.add_child(roteiro)
-	roteiro.position = Vector2(411,330)
-	roteiro.size = Vector2(850,350)
+	_rotulo(aviso,26)
+	var palco := tela.get_node("Palco")
+	_rotulo(palco.get_node("Titulo"),48)
+	var roteiro = palco.get_node("Roteiro")
 	roteiro.atual = 0
-	_rotulo(tela,Label.new(),Vector2(0,735),Vector2(1672,60),28).text = "Carregando expedição…"
-	tela.add_child(barra)
-	barra.position = Vector2(526,824)
-	barra.size = Vector2(620,15)
-	barra.show_percentage = false
-	tela.hide()
+	_rotulo(palco.get_node("Legenda"),28)
 
-func _rotulo(pai: Node, l: Label, pos: Vector2, tamanho: Vector2, fonte: int) -> Label:
+func _rotulo(l: Label, fonte: int) -> void:
 	l.theme = TEMA
-	l.position = pos
-	l.size = tamanho
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size",fonte)
 	l.add_theme_constant_override("outline_size",7)
 	l.add_theme_color_override("font_color",Rota.OURO)
 	l.add_theme_color_override("font_outline_color",Color("140d24"))
-	pai.add_child(l)
-	return l
 
 func adicionar_jogador(jogador: Besouro, pets) -> void:
 	var indice := equipe.get_child_count()
@@ -128,7 +105,7 @@ func adicionar_jogador(jogador: Besouro, pets) -> void:
 	equipe.add_child(placa)
 	placa.iniciar(jogador,pets,indice)
 	if lab.painel.mostrar_direcional or DisplayServer.is_touchscreen_available():
-		equipe.position = Vector2(374,875) if indice < 2 else Vector2(20,243)
+		Posicionamento.colocar(equipe,Vector2(0,0),Vector2(20,243),Vector2(0,138))
 
 func _barra_chefe() -> void:
 	var chefe := hordas.chefe
@@ -156,6 +133,9 @@ func marcar() -> void:
 		lab._fechar()
 		return
 	marcada = not marcada
+	var cooperativo = jogo.get_node_or_null("Cooperativo")
+	if cooperativo:
+		cooperativo.colisao_entre_jogadores(not marcada)
 	lab._fechar()
 	if marcada:
 		aviso.text = "Terrário Contaminado    •    Atravesse a porta ao sul"
@@ -220,6 +200,43 @@ func lider() -> Besouro:
 				return placa.jogador
 	return b
 
+func jogador_mais_proximo(ponto: Vector2) -> Besouro:
+	var escolhido: Besouro
+	var menor_distancia := INF
+	for placa in equipe.get_children():
+		var candidato := placa.jogador as Besouro
+		if not is_instance_valid(candidato) or candidato.vida<=0:
+			continue
+		var distancia := ponto.distance_squared_to(candidato.global_position)
+		if distancia<menor_distancia or (is_equal_approx(distancia,menor_distancia) and is_instance_valid(escolhido) and candidato.vida<escolhido.vida):
+			escolhido = candidato
+			menor_distancia = distancia
+	return escolhido if is_instance_valid(escolhido) else lider()
+
+func atualizar_alvos_inimigos(delta: float) -> void:
+	for inimigo in hordas.get_children():
+		if inimigo==hordas.chefe or not is_instance_valid(inimigo):
+			continue
+		var atual := inimigo.jogador as Besouro
+		if not is_instance_valid(atual) or atual.vida<=0:
+			inimigo.jogador = jogador_mais_proximo(inimigo.global_position)
+			inimigo.set_meta("tempo_troca_alvo",INTERVALO_TROCA_ALVO)
+			continue
+		if inimigo.has_method("alvo_travado") and bool(inimigo.call("alvo_travado")):
+			continue
+		var restante := float(inimigo.get_meta("tempo_troca_alvo",0.0))-delta
+		if restante>0.0:
+			inimigo.set_meta("tempo_troca_alvo",restante)
+			continue
+		inimigo.set_meta("tempo_troca_alvo",INTERVALO_TROCA_ALVO)
+		var novo := jogador_mais_proximo(inimigo.global_position)
+		if novo==atual or not is_instance_valid(novo):
+			continue
+		var distancia_atual: float = inimigo.global_position.distance_to(atual.global_position)
+		var distancia_nova: float = inimigo.global_position.distance_to(novo.global_position)
+		if distancia_nova<distancia_atual*(1.0-MARGEM_TROCA_ALVO):
+			inimigo.jogador = novo
+
 func _na_porta() -> int:
 	var n := 0
 	for placa in equipe.get_children():
@@ -262,9 +279,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	if resgate.atualizar(_delta):
 		return
-	for inimigo in hordas.get_children():
-		if inimigo!=hordas.chefe and (not is_instance_valid(inimigo.jogador) or inimigo.jogador.vida<=0):
-			inimigo.jogador = lider()
+	atualizar_alvos_inimigos(_delta)
 	if hordas.ativa:
 		return
 	var destino := _reuniao()
@@ -284,14 +299,15 @@ func _portal(dir: Vector2) -> Vector2:
 	return Vector2(Clareira.CENTRO.x,1762 if dir.y>0 else 412)
 
 func _acompanhar(peso: float) -> void:
-	var metade: Vector2 = get_viewport_rect().size*0.5/camera.zoom
+	var limites := Rect2(global_position,Clareira.TAMANHO)
+	var metade := Enquadramento.ajustar(camera,get_viewport_rect().size,limites)
 	var foco := 50.
 	if hordas.chefe:
 		foco += 144.*smoothstep(0.,160.,hordas.chefe.altura)
 	var alvo := to_local(lider().global_position)-Vector2(0,foco)
 	if hordas.chefe:
 		alvo = alvo.lerp(Clareira.CENTRO-Vector2(0,115),hordas.chefe.foco)
-	alvo = alvo.clamp(metade,Clareira.TAMANHO-metade)
+	alvo = to_local(Enquadramento.centro(to_global(alvo),metade,limites))
 	camera.position = camera.position.lerp(to_global(alvo),peso)
 	terreno.profundidade(b,lab.seguidores.values())
 	for placa in equipe.get_children():
@@ -332,6 +348,7 @@ func _carregar() -> void:
 		return
 	camera.limit_right = int(position.x+Clareira.TAMANHO.x)
 	camera.limit_left = int(position.x)
+	camera.limit_top = 0
 	camera.limit_bottom = int(Clareira.TAMANHO.y)
 	mini.visitadas.clear()
 	hordas.concluidas.clear()
@@ -342,6 +359,18 @@ func _carregar() -> void:
 		adicionar_jogador(b,lab.pets)
 	for placa in equipe.get_children():
 		placa.jogador.combate.em_expedicao = true
+		# A concessão é autoritativa no anfitrião; o cliente recebe os slots
+		# sincronizados abaixo. Evita duplicar as poções ao carregar a mesma sala.
+		if not visitante:
+			placa.jogador.feira.conceder_poco_expedicao()
+		if not visitante:
+			var rede = jogo.get_node("Cooperativo")
+			for id in rede.jogadores:
+				if rede.jogadores[id]==placa.jogador:
+					rede.publicar_inventario(id)
+	var cooperativo = jogo.get_node_or_null("Cooperativo")
+	if cooperativo:
+		cooperativo.colisao_entre_jogadores(true)
 	equipe.show()
 	_entrar(0,Vector2.RIGHT)
 
@@ -355,6 +384,11 @@ func _entrar(id: int, dir: Vector2) -> void:
 	else:
 		som.trocar_trilha(som.TERRARIO)
 	sala = id
+	if id==Rota.ESPECIAL and not presente_especial_mostrado:
+		var cor_ovo: int = lab.conceder_ovo_teste()
+		if cor_ovo>=0:
+			presente_especial_mostrado = true
+			hud.get_node("PresenteTeste").mostrar(cor_ovo)
 	if id not in mini.visitadas:
 		mini.visitadas.append(id)
 	mini.atual = id
@@ -367,6 +401,9 @@ func _entrar(id: int, dir: Vector2) -> void:
 	_ambiente()
 	_posicionar(posicao_teste if id==origem_teste else to_global(_portal(-dir)+dir*210))
 	resgate.entrar(id==Rota.ESPECIAL)
+	if id==Rota.ESPECIAL:
+		for placa in equipe.get_children():
+			placa.jogador.vida = placa.jogador.vida_maxima()
 	if id!=Rota.ESPECIAL:
 		origem_teste = -1
 	hordas.iniciar(id)
@@ -392,6 +429,9 @@ func _posicionar(p: Vector2) -> void:
 		pet.rastro.clear()
 
 func voltar() -> void:
+	var cooperativo = jogo.get_node_or_null("Cooperativo")
+	if cooperativo:
+		cooperativo.colisao_entre_jogadores(true)
 	resgate.limpar()
 	if terreno.mercado:
 		terreno.remove_child(terreno.mercado)
@@ -429,8 +469,10 @@ func voltar() -> void:
 		pet.elevacao = 0
 	camera.limit_left = 0
 	camera.limit_right = 2823
-	camera.limit_bottom = 1088
-	camera.position = Vector2(1412,544)
+	camera.limit_top = int(Enquadramento.LIMITES_LAB.position.y)
+	camera.limit_bottom = int(Enquadramento.LIMITES_LAB.end.y)
+	camera.position = Vector2(1412,Enquadramento.LIMITES_LAB.get_center().y)
+	Enquadramento.ajustar(camera,get_viewport_rect().size,Enquadramento.LIMITES_LAB)
 	camera.force_update_scroll()
 	jogo.get_node("Treino").set_physics_process(true)
 	lab.painel.habilitar_treino(true)

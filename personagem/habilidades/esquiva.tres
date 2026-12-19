@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="HabilidadeCombate" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://personagem/habilidade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+resource_name = "esquiva"
+id = &"esquiva"
+dano = 0
+duracao = 0.36
+contato_inicio = 0.04
+contato_fim = 0.27
+deslocamento = 145.0
+movimento_fim = 0.29
+recarga = 0.8
+empurrao = 0.0
+atordoamento = 0.0

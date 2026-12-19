@@ -68,6 +68,7 @@ func montar(id: int, fundo: Sprite2D, mata: Texture2D) -> void:
 		mercado = Mercado.new()
 		mercado.position = Vector2(1536,980)
 		add_child(mercado)
+	fundo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	fundo.texture = ESTUFA if id in [1,2,5,6,9] else mata
 	fundo.material = agua if fundo.texture==ESTUFA else mata_vento
 	fundo.scale = TAMANHO/fundo.texture.get_size()
@@ -131,6 +132,7 @@ func altura(p: Vector2) -> float:
 func _ilha(tipo: int, ponto: Vector2, escala: float) -> void:
 	var arte := Sprite2D.new()
 	arte.texture = ATLAS
+	arte.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	arte.region_enabled = true
 	arte.region_rect = Rect2((tipo%3)*512,(tipo/3)*341,512,341)
 	arte.region_filter_clip_enabled = true

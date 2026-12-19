@@ -2,7 +2,7 @@ extends Node2D
 
 const ATLAS := preload("res://arte/gorgulho_feira.png")
 const ESCALA_NPC := .91
-var loja := preload("res://interface/mercador.gd").new()
+var loja = preload("res://interface/mercador.tscn").instantiate()
 var npc: Sprite2D
 var quadro := -1
 var gesto := 5.
@@ -155,7 +155,7 @@ func atualizar(jogador: Node2D) -> void:
 	placa.visible = p.length()<430 and p.y> -55 and placa.get_global_transform_with_canvas().origin.y>=86
 	var texto := "Gorgulho  •  Mercador"
 	if perto:
-		texto += "\n[ %s ]  Comprar"%exp.lab.painel.get_node("%Teclas").nome("interagir")
+		texto += "\n[ %s ]  Comprar"%exp.lab.painel.get_node("%Teclas").nome_atalho("interagir")
 		if exp.equipe.get_child_count()>1:
 			texto += "  •  ou toque no seu retrato"
 	placa.text = texto
@@ -169,6 +169,11 @@ func _unhandled_input(evento: InputEvent) -> void:
 		var indice := 0
 		if evento is InputEventJoypadButton:
 			indice = evento.device
+		elif exp.visitante:
+			for i in exp.equipe.get_child_count():
+				if exp.equipe.get_child(i).jogador==exp.b:
+					indice = i
+					break
 		if not pode_comprar(indice):
 			return
 		loja.abrir(indice)
@@ -179,6 +184,11 @@ func pode_comprar(indice: int) -> bool:
 	if indice<0 or indice>=exp.equipe.get_child_count():
 		return false
 	var dono = exp.equipe.get_child(indice).jogador
+	return pode_comprar_jogador(dono)
+
+func pode_comprar_jogador(dono: Node2D) -> bool:
+	if not is_instance_valid(dono):
+		return false
 	var pos := to_local(dono.global_position)
 	return dono.vida>0 and pos.length()<211 and pos.y> -80
 

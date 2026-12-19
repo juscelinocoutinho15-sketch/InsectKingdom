@@ -32,11 +32,11 @@ position = Vector2(1412, 555)
 script = ExtResource("6_treino")
 
 [node name="Camera2D" type="Camera2D" parent="."]
-position = Vector2(1412, 544)
+position = Vector2(1412, 554.5)
 limit_left = 0
-limit_top = 0
+limit_top = 84
 limit_right = 2823
-limit_bottom = 1088
+limit_bottom = 1025
 
 [node name="MostrarColisoes" type="Node2D" parent="." node_paths=PackedStringArray("obstaculos", "pes")]
 z_index = 300

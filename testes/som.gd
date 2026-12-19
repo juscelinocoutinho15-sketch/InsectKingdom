@@ -32,13 +32,11 @@ func executar() -> void:
 		if voz.stream==som.sons["item_seiva"]:
 			coletas += 1
 	verificar(coletas==3 and som.gotas_pendentes==0,"Um som por gota simultânea")
-	var faixa: AudioStreamWAV = som.musica.stream
-	print("Trilha: ",faixa.get_length()," s, loop ",faixa.loop_mode," até ",faixa.loop_end)
-	var ultimo := int(faixa.get_length()*faixa.mix_rate)-1
-	verificar(faixa.loop_mode == AudioStreamWAV.LOOP_FORWARD and faixa.loop_begin == 0 and faixa.loop_end == ultimo,"Repetição da trilha")
+	var faixa := som.musica.stream as AudioStreamOggVorbis
+	verificar(faixa != null and faixa.loop and is_zero_approx(faixa.loop_offset),"Repetição da trilha")
 	verificar(som.musica.playing and som.sons.size()==som.NIVEIS.size(), "Inicialização do áudio")
 	for nova in [som.TERRARIO,som.ESPECIAL,som.GOLIAT]:
-		verificar(nova.loop_mode==AudioStreamWAV.LOOP_FORWARD and nova.loop_begin==0 and nova.loop_end>=nova.get_length()*nova.mix_rate-2,"Loop completo de "+nova.resource_path)
+		verificar(nova is AudioStreamOggVorbis and nova.loop and is_zero_approx(nova.loop_offset),"Loop completo de "+nova.resource_path)
 	for efeito in som.sons:
 		verificar(som.sons[efeito].get_length()>0,efeito)
 	b.som.connect(func(nome): eventos.append(nome))

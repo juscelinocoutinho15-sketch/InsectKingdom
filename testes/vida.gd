@@ -16,6 +16,8 @@ func testar() -> void:
 	b.set_physics_process(false)
 	b.vida = 76
 	b.combate.energia = 5
+	lab.pets.cores = [0,1]
+	lab.pets.humores = [0,1]
 	lab.pets.equipe = [0,1]
 	lab.pets.visuais = [3,8]
 	lab._atualizar_pets()

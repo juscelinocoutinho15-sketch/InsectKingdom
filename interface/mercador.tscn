@@ -1,0 +1,143 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://interface/mercador.gd" id="script"]
+[ext_resource type="Script" path="res://interface/palco.gd" id="palco"]
+[ext_resource type="Theme" path="res://interface/tema.tres" id="tema"]
+[ext_resource type="Texture2D" path="res://arte/gorgulho_gestos.png" id="retrato"]
+[ext_resource type="Texture2D" path="res://arte/gorgulho.png" id="balcao"]
+[ext_resource type="Texture2D" path="res://interface/icones/seiva.svg" id="seiva"]
+
+[node name="Mercador" type="CanvasLayer"]
+layer = 8
+script = ExtResource("script")
+
+[node name="Fundo" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.0706, 0.0353, 0.1137, 0.749)
+theme = ExtResource("tema")
+
+[node name="Palco" type="Control" parent="Fundo"]
+script = ExtResource("palco")
+
+[node name="Aura" type="Sprite2D" parent="Fundo/Palco"]
+position = Vector2(390,475)
+modulate = Color(0.976,0.588,0.263,0.667)
+
+[node name="Retrato" type="Sprite2D" parent="Fundo/Palco"]
+texture = ExtResource("retrato")
+centered = false
+region_enabled = true
+region_filter_clip_enabled = true
+scale = Vector2(2.78,2.78)
+
+[node name="Balcao" type="Sprite2D" parent="Fundo/Palco"]
+texture = ExtResource("balcao")
+centered = false
+region_enabled = true
+region_rect = Rect2(0,0,780,676)
+position = Vector2(-48,543)
+scale = Vector2(0.92,0.92)
+
+[node name="Luz" type="Sprite2D" parent="Fundo/Palco"]
+
+[node name="Vitrine" type="Control" parent="Fundo/Palco"]
+offset_right = 1672.0
+offset_bottom = 1088.0
+mouse_filter = 2
+
+[node name="Mercadorias" type="Label" parent="Fundo/Palco"]
+offset_left = 820.0
+offset_top = 90.0
+offset_right = 1260.0
+horizontal_alignment = 1
+text = "Mercadorias"
+
+[node name="Gota" type="Sprite2D" parent="Fundo/Palco"]
+texture = ExtResource("seiva")
+position = Vector2(1346,121)
+scale = Vector2(0.59,0.59)
+
+[node name="Seiva" type="Label" parent="Fundo/Palco"]
+offset_left = 1385.0
+offset_top = 83.0
+offset_right = 1529.0
+horizontal_alignment = 1
+text = "SEIVA"
+
+[node name="Saldo" type="Label" parent="Fundo/Palco"]
+offset_left = 1385.0
+offset_top = 109.0
+offset_right = 1529.0
+horizontal_alignment = 1
+text = "0"
+
+[node name="Gorgulho" type="Label" parent="Fundo/Palco"]
+offset_left = 94.0
+offset_top = 788.0
+offset_right = 395.0
+horizontal_alignment = 1
+text = "Gorgulho"
+
+[node name="Fala" type="Label" parent="Fundo/Palco"]
+offset_left = 124.0
+offset_top = 886.0
+offset_right = 1144.0
+text = "Chegue mais perto! Vamos ver o que trouxe na mochila..."
+
+[node name="Relogio" type="Label" parent="Fundo/Palco"]
+offset_left = 810.0
+offset_top = 187.0
+offset_right = 1538.0
+horizontal_alignment = 1
+
+[node name="Produtos" type="Control" parent="Fundo/Palco"]
+offset_right = 1672.0
+offset_bottom = 1088.0
+mouse_filter = 2
+
+[node name="NomeItem" type="Label" parent="Fundo/Palco"]
+offset_left = 800.0
+offset_top = 450.0
+offset_right = 1546.0
+horizontal_alignment = 1
+
+[node name="Descricao" type="Label" parent="Fundo/Palco"]
+offset_left = 808.0
+offset_top = 507.0
+offset_right = 1540.0
+horizontal_alignment = 1
+
+[node name="Comprar" type="Button" parent="Fundo/Palco"]
+offset_left = 950.0
+offset_top = 579.0
+offset_right = 1398.0
+offset_bottom = 645.0
+
+[node name="Rodape" type="Label" parent="Fundo/Palco"]
+offset_left = 810.0
+offset_top = 668.0
+offset_right = 1538.0
+horizontal_alignment = 1
+
+[node name="Anterior" type="Button" parent="Fundo/Palco"]
+offset_left = 828.0
+offset_top = 579.0
+offset_right = 900.0
+offset_bottom = 645.0
+text = "‹"
+
+[node name="Proxima" type="Button" parent="Fundo/Palco"]
+offset_left = 1448.0
+offset_top = 579.0
+offset_right = 1520.0
+offset_bottom = 645.0
+text = "›"
+
+[node name="Voltar" type="Button" parent="Fundo/Palco"]
+offset_left = 1180.0
+offset_top = 873.0
+offset_right = 1528.0
+offset_bottom = 949.0
+text = "Voltar à feira    ·    Esc"

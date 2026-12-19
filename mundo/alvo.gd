@@ -7,7 +7,7 @@ var espera := 0.0
 
 
 func _ready() -> void:
-	add_to_group("alvos")
+	preload("res://mundo/consulta_alvos.gd").registrar(self)
 
 
 func receber_dano(valor: int) -> bool:

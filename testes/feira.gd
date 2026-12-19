@@ -53,7 +53,8 @@ func testar() -> void:
 	gota.saltos = 2
 	parceiro.global_position = gota.global_position
 	gota._physics_process(1./60)
-	conferir(parceiro.feira.seiva==0 and f.seiva==0 and not gota.is_queued_for_deletion(),"Coleta exclusiva do dono")
+	conferir(parceiro.feira.seiva==1 and f.seiva==0 and gota.is_queued_for_deletion(),"Coleta por qualquer jogador")
+	parceiro.feira.seiva = 0
 	exp.hordas.limpar()
 	conferir(exp.gotas_seiva.get_child_count()==0,"Limpar gotas ao mudar de sala")
 	f.seiva = 80

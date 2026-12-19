@@ -25,6 +25,8 @@ Explore o Laboratório de Insetos com o besouro. O projeto usa Godot 4 e GDScrip
 
 Em telas sensíveis ao toque, arraste o direcional no canto esquerdo. Para experimentá-lo com o mouse, selecione o nó **Painel** em `principal.tscn` e marque **Mostrar Direcional** no Inspetor.
 
+O jogo inicia em tela cheia. Em **Esc → Tela e resolução**, escolha o modo de janela e uma resolução disponível no monitor. A preferência é salva em `user://video.cfg`.
+
 ## Primeira alteração
 
 Abra `principal.tscn`. Na árvore da cena, selecione **Besouro**. No Inspetor, mude **Velocidade** de **367,5** para **280**, salve e aperte **F5**. Compare o tempo para ir do centro até o painel de missões à direita. Use a seta de restauração ao lado da propriedade para voltar ao valor original.

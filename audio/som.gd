@@ -1,9 +1,9 @@
 extends Node
 ## Um canal contínuo para a música, um para a carga e vozes curtas sobrepostas.
-const TRILHA := preload("res://audio/luz_de_ambar.wav")
-const TERRARIO := preload("res://audio/pulso_da_colonia.wav")
-const ESPECIAL := preload("res://audio/sob_as_raizes.wav")
-const GOLIAT := preload("res://audio/coroa_de_ferro.wav")
+const TRILHA := preload("res://audio/luz_de_ambar.ogg")
+const TERRARIO := preload("res://audio/pulso_da_colonia.ogg")
+const ESPECIAL := preload("res://audio/sob_as_raizes.ogg")
+const GOLIAT := preload("res://audio/coroa_de_ferro.ogg")
 const NIVEIS := {
 	"minhoca_tunel": -12, "minhoca_romper": -7, "minhoca_enrolar": -10,
 	"minhoca_aperto": -14, "minhoca_enterrar": -10, "minhoca_queda": -8,

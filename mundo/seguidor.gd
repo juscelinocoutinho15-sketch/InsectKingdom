@@ -247,6 +247,8 @@ func seguir(jogador: CharacterBody2D, delta: float, outros: Array) -> void:
 	while not rastro.is_empty() and tempo-rastro[0][1]>1.25:
 		rastro.pop_front()
 	corpo.texture = pose
+	corpo.material.set_shader_parameter("passo_quadro",516.0 if pose==salto else 512.0)
+	corpo.material.set_shader_parameter("margem_quadro",2.0 if pose==salto else 0.0)
 	var extra := pose==pouso or pose==piscada
 	var fator := 0.166 if extra else 0.113
 	corpo.scale = Vector2.ONE*fator

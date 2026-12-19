@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ci5x80t1lt8h7"
-path="res://.godot/imported/slimes_gestos.png-56752a8631d2ecbfde7a8246b03fb2df.ctex"
+path.bptc="res://.godot/imported/slimes_gestos.png-56752a8631d2ecbfde7a8246b03fb2df.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://arte/slimes_gestos.png"
-dest_files=["res://.godot/imported/slimes_gestos.png-56752a8631d2ecbfde7a8246b03fb2df.ctex"]
+dest_files=["res://.godot/imported/slimes_gestos.png-56752a8631d2ecbfde7a8246b03fb2df.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

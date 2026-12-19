@@ -37,6 +37,8 @@ func executar() -> void:
 	await physics_frame
 	lab.set_process(false)
 	cena.set_process(false)
+	lab.pets.cores = [0,1]
+	lab.pets.humores = [0,1]
 	lab.pets.equipe = [0,1]
 	lab._atualizar_pets()
 	var a = lab.seguidores[0]

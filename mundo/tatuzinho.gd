@@ -1,7 +1,10 @@
 extends CharacterBody2D
 
+const Reacao := preload("res://mundo/reacao_combate.gd")
+
 enum { SURGIR, ANDAR, ENROLAR, GIRAR, TONTO, RECUPERAR, CAIDO }
 const VIDA := 120
+const ESCALA_SPRITE := .34*1.1
 const VELOCIDADE_GIRO := 780.
 const DURACAO_GIRO := .725
 const ALCANCE_GIRO := VELOCIDADE_GIRO*DURACAO_GIRO
@@ -35,17 +38,17 @@ func _ready() -> void:
 	sprite.texture = preload("res://arte/tatuzinho.png")
 	sprite.hframes = 4
 	sprite.vframes = 3
-	sprite.scale = Vector2.ONE*.34
+	sprite.scale = Vector2.ONE*ESCALA_SPRITE
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(sprite)
-	add_to_group("alvos")
+	preload("res://mundo/consulta_alvos.gd").registrar(self)
 	_pose(0)
 
 func _pose(i: int) -> void:
 	sprite.frame = i
 	sprite.flip_h = rumo.x<0
 	sprite.rotation = giro if i==8 else 0.
-	sprite.position.y = -(PE[i]-170.67)*.34-altura
+	sprite.position.y = -(PE[i]-170.67)*ESCALA_SPRITE-altura
 
 func mudar(novo: int) -> void:
 	estado = novo
@@ -76,6 +79,10 @@ func receber_dano(valor: int) -> bool:
 	return false
 
 func _physics_process(delta: float) -> void:
+	if Reacao.avancar(self,delta):
+		z_index = roundi(position.y/10)
+		queue_redraw()
+		return
 	t += delta
 	brilho = maxf(0.,brilho-delta)
 	var alvo := jogador.global_position-global_position
@@ -114,7 +121,7 @@ func _physics_process(delta: float) -> void:
 			var extremos := col.global_transform.y*(capsula.height*.5-capsula.radius)
 			var pontos := Geometry2D.get_closest_points_between_segments(inicio,global_position,pes-extremos,pes+extremos)
 			if not jogador.combate.esquivando() and pontos[0].distance_to(pontos[1])<=RAIO+capsula.radius:
-				mudar(TONTO if jogador.receber_dano(12)==0 else RECUPERAR)
+				mudar(TONTO if jogador.receber_dano(12,false,self)==0 else RECUPERAR)
 			elif contato:
 				mudar(TONTO)
 			elif t>=DURACAO_GIRO:

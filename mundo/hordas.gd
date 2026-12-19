@@ -13,10 +13,15 @@ var tamanho_anterior := 0
 var concluidas := []
 var ativa := false
 var grade: AStarGrid2D
+const DISTANCIA_VAGAS := 146.0
+var ocupacao := {}
+var quadro_ocupacao := -1
 @onready var exp := get_parent()
 
 func limpar() -> void:
 	grade = null
+	ocupacao.clear()
+	quadro_ocupacao = -1
 	if chefe:
 		chefe.liberar_jogadores()
 	chefe = null
@@ -50,6 +55,34 @@ func iniciar(id: int) -> void:
 	atual = 0
 	espera = .65
 
+func _celula_vaga(ponto: Vector2) -> Vector2i:
+	return Vector2i((ponto / DISTANCIA_VAGAS).floor())
+
+func _registrar_vaga(ponto: Vector2) -> void:
+	var celula := _celula_vaga(ponto)
+	if not ocupacao.has(celula):
+		ocupacao[celula] = []
+	ocupacao[celula].append(ponto)
+
+func _atualizar_ocupacao() -> void:
+	var quadro := Engine.get_physics_frames()
+	if quadro_ocupacao == quadro:
+		return
+	quadro_ocupacao = quadro
+	ocupacao.clear()
+	for inimigo in get_children():
+		if inimigo != chefe:
+			_registrar_vaga(inimigo.position)
+
+func _vaga_ocupada(ponto: Vector2) -> bool:
+	var centro := _celula_vaga(ponto)
+	for y in range(-1,2):
+		for x in range(-1,2):
+			for outro: Vector2 in ocupacao.get(centro+Vector2i(x,y),[]):
+				if outro.distance_squared_to(ponto) < DISTANCIA_VAGAS*DISTANCIA_VAGAS:
+					return true
+	return false
+
 func vaga() -> Vector2:
 	var mundo := get_world_2d().direct_space_state
 	var origem: Vector2 = exp.lider().global_position
@@ -59,12 +92,15 @@ func vaga() -> Vector2:
 	teste.shape = disco
 	teste.collision_mask = 1
 	var angulo := randf()*TAU
+	# A grade é atualizada uma vez por quadro. Cada candidato consulta só as
+	# nove células próximas, inclusive quando há muitos inimigos.
+	_atualizar_ocupacao()
 	for i in 64:
 		var p: Vector2 = origem+Vector2.from_angle(angulo+i*2.4)*[385.,310.,445.,225.][i%4]
 		var local := to_local(p)
 		if not Geometry2D.is_point_in_polygon(local,exp.terreno.borda.polygon) or exp.terreno.altura(local)>0:
 			continue
-		if get_children().any(func(outro): return outro!=chefe and outro.position.distance_to(local)<146):
+		if _vaga_ocupada(local):
 			continue
 		teste.transform = Transform2D(0.,p)
 		if not mundo.intersect_shape(teste,1).is_empty():
@@ -158,6 +194,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if exp.jogo.get_node("Cooperativo").aguardando():
 		return
+	# Atualiza as posições em tempo linear junto da simulação.
+	_atualizar_ocupacao()
 	if chefe and chefe.estado!=Goliat.AUSENTE:
 		if chefe.vida==0 and chefe.t>=1.7:
 			concluidas.append(exp.sala)
@@ -188,36 +226,35 @@ func _physics_process(delta: float) -> void:
 	var pos := vaga()
 	if pos.is_finite():
 		var inimigo = pendentes.pop_front().new()
-		inimigo.jogador = exp.lider()
 		inimigo.terreno = exp.terreno
 		inimigo.position = pos
 		inimigo.derrotado.connect(_sortear_seiva.bind(inimigo),CONNECT_ONE_SHOT)
 		add_child(inimigo)
+		_registrar_vaga(pos)
+		inimigo.jogador = exp.jogador_mais_proximo(inimigo.global_position)
 	espera = .48
 
 static func quantidade_seiva(sorteio: int) -> int:
-	# Em cada 100 mortes, 18 rendem uma gota, 9 rendem duas e 3 rendem três.
-	if sorteio>30:
+	# Em cada 100 mortes, 24 rendem uma gota, 12 rendem duas e 4 rendem três.
+	if sorteio>40:
 		return 0
-	return 1 if sorteio<=18 else (2 if sorteio<=27 else 3)
+	return 1 if sorteio<=24 else (2 if sorteio<=36 else 3)
 
 func _sortear_seiva(inimigo: Node2D) -> void:
-	for placa in exp.equipe.get_children():
-		espalhar(inimigo.global_position,placa,quantidade_seiva(randi_range(1,100)))
+	espalhar(inimigo.global_position,exp.b,quantidade_seiva(randi_range(1,100)))
 
 func _premio_goliat(origem: Vector2) -> void:
 	var quantidade := randi_range(20,30)
-	for placa in exp.equipe.get_children():
-		espalhar(origem,placa,quantidade,true)
+	espalhar(origem,exp.b,quantidade,true)
 
 func espalhar(origem: Vector2, placa, quantidade: int, do_chefe := false) -> void:
 	var angulo := randf()*TAU
 	for i in quantidade:
 		var gota := preload("res://mundo/gota_seiva.gd").new()
-		gota.dono = placa.jogador
+		gota.dono = placa if placa is Besouro else exp.b
+		gota.equipe = exp.equipe
 		gota.terreno = exp.terreno
-		if exp.equipe.get_child_count()>1:
-			gota.marca = placa.cor
+		gota.recolhida.connect(_coletar_seiva)
 		if do_chefe:
 			gota.altura = 68.
 			gota.subida = randf_range(245.,418.)
@@ -227,3 +264,6 @@ func espalhar(origem: Vector2, placa, quantidade: int, do_chefe := false) -> voi
 			gota.velocity = Vector2.from_angle(angulo+TAU*i/quantidade)*randf_range(96.,154.)
 		gota.position = exp.gotas_seiva.to_local(origem)
 		exp.gotas_seiva.add_child(gota)
+
+func _coletar_seiva(jogador: Besouro) -> void:
+	exp.jogo.get_node("Cooperativo").creditar_seiva(jogador)

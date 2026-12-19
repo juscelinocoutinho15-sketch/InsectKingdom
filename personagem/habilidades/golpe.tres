@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="HabilidadeCombate" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://personagem/habilidade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+resource_name = "golpe"
+id = &"golpe"
+dano = 20
+alcance = 117.0
+meia_abertura = 63.0
+duracao = 0.5
+contato_inicio = 0.14
+contato_fim = 0.29
+cancelar_desde = 0.34
+empurrao = 42.0
+atordoamento = 0.1

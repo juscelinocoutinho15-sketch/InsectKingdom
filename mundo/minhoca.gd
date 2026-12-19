@@ -1,5 +1,7 @@
 extends CharacterBody2D
 
+const Reacao := preload("res://mundo/reacao_combate.gd")
+
 signal derrotado
 
 enum { ESCAVAR, AVISO, EMERGIR, PRENDER, EXPOSTA, ENTERRAR, MORTA }
@@ -13,6 +15,8 @@ var pose := -1
 var inicio_queda := 10
 const CAPTURA := preload("res://arte/minhoca_aperto.png")
 const ESCALA_VOLTA := .27
+const FATOR_ESCALA_MOVIMENTO := 1.5
+const FATOR_ESCALA_MORTE := 1.5
 # Centro da volta no atlas e contorno da mandíbula relativo a esse centro.
 const CENTRO_X := [160,475,791,1107]
 const CENTRO_Y := [182,478,775,1072]
@@ -35,6 +39,7 @@ var terreno
 var recalculo := 0.
 var desvio := Vector2.ZERO
 var estado := ESCAVAR
+var emergir_sem_alvo := false
 var t := 0.
 var pulsos := 0
 var brilho := 0.
@@ -113,17 +118,17 @@ func _envolver() -> void:
 		parte.show()
 		parte.queue_redraw()
 
-func _terra(i: int) -> void:
+func _terra(i: int, fator_escala: float = 1.) -> void:
 	pose = -1
 	sprite.region_enabled = false
 	sprite.texture = ATLAS
 	sprite.hframes = 4
 	sprite.vframes = 4
 	sprite.frame = i
-	sprite.scale = Vector2.ONE*.31
+	sprite.scale = Vector2.ONE*.31*fator_escala
 	sprite.position.y = -28.-terreno.altura(position)
 
-func _pose(i: int) -> void:
+func _pose(i: int, fator_escala: float = 1.) -> void:
 	pose = i
 	sprite.texture = MOVIMENTO
 	sprite.hframes = 1
@@ -131,8 +136,8 @@ func _pose(i: int) -> void:
 	sprite.region_enabled = true
 	var pe := Vector2(COLUNA[i%5],CHAO[i/5])
 	sprite.region_rect = Rect2(pe-Vector2(115,211),Vector2(230,232))
-	sprite.scale = Vector2.ONE*.28
-	sprite.position.y = -95.*.28-terreno.altura(position)
+	sprite.scale = Vector2.ONE*.28*fator_escala
+	sprite.position.y = -95.*.28*fator_escala-terreno.altura(position)
 
 func _soltar() -> void:
 	costas.hide()
@@ -160,6 +165,9 @@ func _exit_tree() -> void:
 	escavacao.stop()
 	_soltar()
 
+func alvo_travado() -> bool:
+	return estado in [AVISO,EMERGIR,PRENDER]
+
 func _mudar(novo: int) -> void:
 	estado = novo
 	t = 0.
@@ -169,7 +177,7 @@ func _mudar(novo: int) -> void:
 		AVISO:
 			sprite.flip_h = jogador.global_position.x<global_position.x
 		EMERGIR:
-			add_to_group("alvos")
+			preload("res://mundo/consulta_alvos.gd").registrar(self)
 			_som("romper")
 			_pose(4)
 		PRENDER:
@@ -194,7 +202,7 @@ func _mudar(novo: int) -> void:
 			_som("queda")
 			inicio_queda = clampi(15 if presa else pose,0,19)
 			_soltar()
-			_pose(inicio_queda)
+			_pose(inicio_queda,FATOR_ESCALA_MORTE)
 			remove_from_group("alvos")
 			derrotado.emit()
 
@@ -209,10 +217,10 @@ func receber_dano(valor: int) -> bool:
 	return false
 
 func _alcanca(distancia: float) -> bool:
-	if global_position.distance_to(jogador.global_position)>distancia:
-		return false
-	var raio := PhysicsRayQueryParameters2D.create(global_position,jogador.global_position,1)
-	return get_world_2d().direct_space_state.intersect_ray(raio).is_empty()
+	return Reacao.dentro_do_raio(jogador,global_position,distancia) and Reacao.caminho_livre(jogador,global_position)
+
+func _pode_prender() -> bool:
+	return is_instance_valid(jogador) and jogador.vida>0 and not jogador.captor and not jogador.combate.protegido() and _alcanca(RAIO)
 
 func _escavar(delta: float) -> void:
 	if _alcanca(18.) or t>=4.5:
@@ -222,7 +230,7 @@ func _escavar(delta: float) -> void:
 	if rastro.is_empty() or position.distance_to(rastro.back())>=16:
 		rastro.append(position)
 		instantes.append(tempo_rastro)
-	_terra([1,2,3,2][int(t*16)%4])
+	_terra([1,2,3,2][int(t*16)%4],FATOR_ESCALA_MOVIMENTO)
 
 func _prender() -> void:
 	if not is_instance_valid(presa) or presa.vida<=0 or presa.captor!=self:
@@ -232,13 +240,19 @@ func _prender() -> void:
 	while (pulsos+1)*INTERVALO<=minf(t+.00001,DURACAO):
 		pulsos += 1
 		_som("aperto")
-		presa.receber_dano(DANO)
+		presa.receber_dano(DANO,false,self)
 		if presa.vida<=0:
 			break
 	if t+.00001>=DURACAO or presa.vida<=0:
 		_mudar(EXPOSTA)
 
 func _physics_process(delta: float) -> void:
+	if Reacao.avancar(self,delta):
+		solo.position = -position
+		solo.queue_redraw()
+		z_index = roundi(position.y/10)
+		queue_redraw()
+		return
 	t += delta
 	brilho = maxf(0.,brilho-delta)
 	tempo_rastro += delta
@@ -258,16 +272,17 @@ func _physics_process(delta: float) -> void:
 			if t>=.26:
 				_mudar(EMERGIR)
 		EMERGIR:
-			_pose(mini(9,4+int(t*6./.16)))
+			emergir_sem_alvo = not _pode_prender()
+			_pose(mini(9,4+int(t*6./.16)),FATOR_ESCALA_MOVIMENTO if emergir_sem_alvo else 1.)
 			if t>=.16:
-				if jogador.vida>0 and not jogador.captor and not jogador.combate.protegido() and _alcanca(RAIO):
+				if not emergir_sem_alvo:
 					_mudar(PRENDER)
 				else:
 					_mudar(EXPOSTA)
 		PRENDER:
 			_prender()
 		EXPOSTA:
-			_pose(REPOUSO[int(t*REPOUSO.size()/1.65)%REPOUSO.size()])
+			_pose(REPOUSO[int(t*REPOUSO.size()/1.65)%REPOUSO.size()],FATOR_ESCALA_MOVIMENTO if emergir_sem_alvo else 1.)
 			if t>=1.65:
 				_mudar(ENTERRAR)
 		ENTERRAR:
@@ -278,7 +293,7 @@ func _physics_process(delta: float) -> void:
 			if t>=.5:
 				_mudar(ESCAVAR)
 		MORTA:
-			_pose(roundi(lerpf(inicio_queda,24,smoothstep(0.,.59,t))))
+			_pose(roundi(lerpf(inicio_queda,24,smoothstep(0.,.59,t))),FATOR_ESCALA_MORTE)
 			modulate.a = 1.-smoothstep(1.,1.6,t)
 			if t>=1.6:
 				queue_free()
@@ -304,7 +319,7 @@ func _desenhar_rastro() -> void:
 		var peso := 1.-smoothstep(.43,DURACAO_RASTRO,idade)
 		var ponto := rastro[i]-Vector2(0,terreno.altura(rastro[i]))
 		var variacao := sin(instantes[i]*47.)
-		var escala := .14+.14*peso+.022*variacao
+		var escala := (.14+.14*peso+.022*variacao)*FATOR_ESCALA_MOVIMENTO
 		var quadro := 3 if idade<.09 else (2 if idade<.22 else (1 if idade<.46 else 0))
 		solo.draw_set_transform(ponto,0,Vector2(1,.35))
 		solo.draw_circle(Vector2.ZERO,98*escala,Color(.11,.025,.06,.58*peso),true,-1,true)

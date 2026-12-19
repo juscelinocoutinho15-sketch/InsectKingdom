@@ -1,6 +1,8 @@
 extends CharacterBody2D
 
+signal recolhida(jogador: Besouro)
 var dono: Besouro
+var equipe: Node
 var terreno: Node2D
 var marca := Color.TRANSPARENT
 var altura := 28.
@@ -41,13 +43,30 @@ func _physics_process(delta: float) -> void:
 			impacto = tempo
 			velocity *= .33
 			subida = -subida*.25 if saltos==1 else 0.
-	if saltos==2 and dono.vida>0 and global_position.distance_squared_to(dono.global_position)<=38.*38.:
-		var raio := PhysicsRayQueryParameters2D.create(global_position,dono.global_position,1)
-		if get_world_2d().direct_space_state.intersect_ray(raio).is_empty():
-			set_physics_process(false)
-			dono.feira.coletar_seiva()
-			queue_free()
-			return
+	if saltos==2:
+		var alvo: Besouro
+		var distancia := INF
+		var jogadores := equipe.get_children() if is_instance_valid(equipe) else [dono]
+		for placa in jogadores:
+			var j: Besouro = placa.get("jogador") if is_instance_valid(equipe) else placa
+			if not is_instance_valid(j) or j.vida<=0:
+				continue
+			var d := global_position.distance_squared_to(j.global_position)
+			if d<distancia:
+				distancia=d
+				alvo=j
+		if is_instance_valid(alvo):
+			if distancia<=240.*240.:
+				velocity = velocity.move_toward((alvo.global_position-global_position).normalized()*420.,1100.*delta)
+				global_position += velocity*delta
+				piso = terreno.altura(position)
+				z_as_relative = false
+				z_index = roundi(position.y/10.)+1
+			if distancia<=44.*44.:
+				set_physics_process(false)
+				recolhida.emit(alvo)
+				queue_free()
+				return
 	queue_redraw()
 
 func _draw() -> void:

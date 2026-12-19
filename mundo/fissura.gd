@@ -1,5 +1,7 @@
 extends Node2D
 
+const Reacao := preload("res://mundo/reacao_combate.gd")
+
 const ALCANCE := 1050.
 const METADE := 58.
 const VELOCIDADE := 1120.
@@ -10,6 +12,7 @@ var frente := 0.
 var idade := 0.
 var atingidos := []
 var pontos := PackedVector2Array()
+var dano_ataque := DANO
 
 static func medir(origem: Node2D, rumo: Vector2) -> float:
 	var p := origem.global_position
@@ -17,12 +20,13 @@ static func medir(origem: Node2D, rumo: Vector2) -> float:
 	var barreira := origem.get_world_2d().direct_space_state.intersect_ray(raio)
 	return ALCANCE if barreira.is_empty() else p.distance_to(barreira.position)
 
-func iniciar(arena, origem: Vector2, rumo: Vector2, distancia: float) -> void:
+func iniciar(arena, origem: Vector2, rumo: Vector2, distancia: float, modo_furioso := false) -> void:
 	exp = arena
 	global_position = origem
 	rotation = rumo.angle()
 	z_as_relative = false
 	z_index = -2
+	dano_ataque = roundi(DANO * (1.5 if modo_furioso else 1.0))
 	comprimento = distancia
 	pontos.append(Vector2.ZERO)
 	while pontos[-1].x<comprimento:
@@ -37,13 +41,13 @@ func _physics_process(delta: float) -> void:
 			var jogador: Besouro = painel.jogador
 			if jogador in atingidos or jogador.vida<=0:
 				continue
-			var p := to_local(jogador.global_position)
-			if p.x<antes or p.x>frente or absf(p.y)>METADE:
+			var inicio_ataque := to_global(Vector2(antes,0))
+			var fim_ataque := to_global(Vector2(frente,0))
+			if not Reacao.cruza_segmento(jogador,inicio_ataque,fim_ataque,METADE):
 				continue
 			atingidos.append(jogador)
-			var raio := PhysicsRayQueryParameters2D.create(global_position,jogador.global_position,1)
-			if not jogador.combate.esquivando() and get_world_2d().direct_space_state.intersect_ray(raio).is_empty():
-				jogador.receber_dano(DANO)
+			if Reacao.caminho_livre(jogador,global_position):
+				jogador.receber_dano(dano_ataque)
 		for i in range(floori(antes/130.),floori(frente/130.)):
 			exp.jogo._marcar_solo(to_global(Vector2((i+1)*130,0)),.25)
 	modulate.a = 1.-smoothstep(1.55,2.4,idade)

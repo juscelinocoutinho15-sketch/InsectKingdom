@@ -11,6 +11,7 @@ var ritmo := 1.0
 var direcao_toque := Vector2.ZERO
 var remoto := false
 var menu_rede := false
+var menu_local := false
 var replica := false
 var comando_rede := ""
 var botoes_rede := 0
@@ -63,6 +64,9 @@ var elevacao := 0.0:
 const VIDA_MAX := 100
 var vida := VIDA_MAX
 var captor: Node
+var tempo_atordoado := 0.0
+var impulso_impacto := Vector2.ZERO
+var brilho_impacto := 0.0
 var nivel := 1
 const ESPACOS_RAPIDOS := 2
 var itens_rapidos: Array[Dictionary] = [{},{}]
@@ -85,17 +89,38 @@ func retirar_item(espaco: int) -> void:
 		itens_rapidos[espaco] = {}
 
 
-func receber_dano(valor: int, simulado := false) -> int:
+func receber_dano(valor: int, simulado := false, origem: Node2D = null) -> int:
 	if vida<=0:
 		return 0
-	var recebido := 0 if combate.protegido() else maxi(valor, 0)
+	var recebido: int = (0 if combate.protegido() else maxi(valor,0)) if simulado else combate.absorver_dano(valor,origem)
+	var defesa: String = combate.resultado_defesa
 	if not simulado and recebido>0 and feira.efeitos and feira.efeitos.escudo>0:
 		feira.efeitos.escudo -= 1
 		recebido = 0
 	if not simulado:
 		vida = maxi(0, vida - recebido)
 	combate.feedback(recebido)
+	if not simulado and valor>0 and (recebido>0 or defesa in ["BLOQUEIO","PERFEITO"]):
+		reagir_ao_impacto(origem,recebido>0)
 	return recebido
+
+
+func reagir_ao_impacto(origem: Node2D = null, atordoar := true) -> void:
+	brilho_impacto = .18
+	_sprite.modulate = Color("ff8c7b") if atordoar else Color("8cf4e5")
+	var efeito := preload("res://mundo/efeito_acerto.gd").new()
+	get_parent().add_child(efeito)
+	efeito.iniciar_contato(global_position+Vector2(0,-48),not atordoar)
+	if not atordoar or vida<=0 or captor or replica:
+		return
+	var direcao := global_position-origem.global_position if is_instance_valid(origem) else Vector2.ZERO
+	if direcao.length_squared()<.01 and is_instance_valid(origem) and "velocity" in origem:
+		direcao = -origem.velocity
+	if direcao.length_squared()<.01:
+		direcao = -Vector2.from_angle(angulo_direcao())
+	impulso_impacto = direcao.normalized()*255.
+	tempo_atordoado = maxf(tempo_atordoado,.22)
+	combate.interromper_por_impacto()
 
 
 func _ready() -> void:
@@ -104,6 +129,9 @@ func _ready() -> void:
 
 func reiniciar() -> void:
 	captor = null
+	tempo_atordoado = 0.
+	impulso_impacto = Vector2.ZERO
+	brilho_impacto = 0.
 	if feira.efeitos:
 		feira.efeitos.limpar()
 	combate.limpar()
@@ -119,21 +147,39 @@ func reiniciar() -> void:
 	_tempo_repouso = 0.0
 	_tempo_apoio = 0.0
 	_atualizar_sprite()
+	_sprite.modulate = Color.WHITE
 	queue_redraw()
 
 
 func _physics_process(delta: float) -> void:
+	brilho_impacto = maxf(0.,brilho_impacto-delta)
+	if brilho_impacto<=0.:
+		_sprite.modulate = Color.WHITE
 	if vida<=0 or replica or menu_rede:
 		return
-	var teclado := Input.get_vector("esquerda", "direita", "cima", "baixo")
-	var entrada := teclado + direcao_toque
+	if tempo_atordoado>0.:
+		var colisao := move_and_collide(impulso_impacto*delta)
+		if colisao:
+			impulso_impacto = impulso_impacto.slide(colisao.get_normal())
+		impulso_impacto = impulso_impacto.move_toward(Vector2.ZERO,1100.*delta)
+		velocity = impulso_impacto
+		tempo_atordoado = maxf(0.,tempo_atordoado-delta)
+		_acao = Acao.REPOUSO
+		_tempo_passo = 0.
+		_tempo_repouso = 0.
+		_quadro = 0
+		_atualizar_sprite()
+		return
+	var teclado := Input.get_vector("esquerda", "direita", "cima", "baixo") if not menu_local else Vector2.ZERO
+	var entrada := teclado + (direcao_toque if not menu_local else Vector2.ZERO)
 	var pedido := ""
-	for comando in ["esquivar", "golpear", "investir", "defender", "impacto"]:
-		if Input.is_action_just_pressed(comando):
-			pedido = comando
-			break
-	var defesa := Input.is_action_pressed("defender")
-	var carga := Input.is_action_pressed("impacto")
+	if not menu_local:
+		for comando in ["esquivar", "golpear", "investir", "defender", "impacto"]:
+			if Input.is_action_just_pressed(comando):
+				pedido = comando
+				break
+	var defesa := not menu_local and Input.is_action_pressed("defender")
+	var carga := not menu_local and Input.is_action_pressed("impacto")
 	if remoto:
 		if Time.get_ticks_msec()-ultimo_pacote>350:
 			direcao_toque = Vector2.ZERO
@@ -287,5 +333,3 @@ func total_quadros() -> int:
 
 func angulo_direcao() -> float:
 	return _rumo * PI / 4.0
-
-

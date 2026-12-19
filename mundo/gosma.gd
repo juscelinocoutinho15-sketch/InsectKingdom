@@ -1,5 +1,7 @@
 extends Node2D
 
+const Reacao := preload("res://mundo/reacao_combate.gd")
+
 const Respingo := preload("res://mundo/respingo.gd")
 var impacto := Respingo.new()
 
@@ -67,10 +69,7 @@ func _physics_process(delta: float) -> void:
 	add_child(impacto)
 	impacto.position = destino
 	impacto.iniciar(false)
-	var alvo := jogador.global_position
 	var centro := to_global(destino)
-	if centro.distance_to(alvo)<=RAIO and not jogador.combate.esquivando():
-		var raio := PhysicsRayQueryParameters2D.create(centro,alvo,1)
-		if get_world_2d().direct_space_state.intersect_ray(raio).is_empty():
-			jogador.receber_dano(9)
+	if Reacao.dentro_do_raio(jogador,centro,RAIO) and Reacao.caminho_livre(jogador,centro):
+		jogador.receber_dano(9,false,self)
 	jogador.combate.som.emit("bolha")

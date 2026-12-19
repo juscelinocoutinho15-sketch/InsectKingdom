@@ -67,7 +67,7 @@ func testar_giro() -> void:
 		tatu._physics_process(1./60)
 	await foto("giro")
 	Input.action_press("defender")
-	b._physics_process(.2)
+	b._physics_process(.13)
 	Input.action_release("defender")
 	for i in 18:
 		tatu._physics_process(1./60)
@@ -116,8 +116,8 @@ func testar_giro() -> void:
 	b.combate.limpar()
 	b.combate.animacao = "golpe"
 	b.combate.direcao = Vector2.RIGHT
-	b.combate._atingir(117,20,.45)
-	b.combate._atingir(117,20,.45)
+	b.combate._atingir(b.combate.kit.golpe,117,20,63)
+	b.combate._atingir(b.combate.kit.golpe,117,20,63)
 	conferir(b.combate.energia==1 and tatu.vida==20,"Um acerto por alvo no golpe")
 	conferir(tatu.receber_dano(40) and tatu.sprite.frame==9,"Início da queda")
 	tatu._physics_process(.2)
@@ -199,20 +199,25 @@ func testar_larva() -> void:
 	larva._physics_process(.66)
 	gota = exp.projeteis.get_child(-1)
 	conferir(larva.sprite.frame==11 and gota.destino.normalized()==Vector2.UP,"Disparo vertical")
-	b.combate.atualizar(.2,"defender",true,false)
+	b.combate.atualizar(.13,"defender",true,false)
 	gota._physics_process(1.2)
 	conferir(gota.atingiu and b.vida==91,"Bloquear gosma")
 	for anterior in exp.projeteis.get_children():
 		anterior._physics_process(.6)
 	await process_frame
 	b.combate.limpar()
-	larva.position = Vector2(535,1090)
 	for defesa in [true,false]:
+		# O bloqueio perfeito empurra e atordoa a larva.
+		for passo in 30:
+			if not larva.has_meta("reacao_combate"):
+				break
+			larva._physics_process(1./60)
+		larva.position = Vector2(535,1090)
 		larva.mudar(larva.RASTEJAR)
 		larva._physics_process(.15)
 		conferir(larva.estado==larva.MORDER,"Mordida de perto")
 		if defesa:
-			b.combate.atualizar(.2,"defender",true,false)
+			b.combate.atualizar(.13,"defender",true,false)
 		quadros.clear()
 		for i in 26:
 			larva._physics_process(1./60)
@@ -373,7 +378,7 @@ func testar_chefe() -> void:
 	await foto("goliat-berro")
 	g._physics_process(1.12)
 	exp._process(1.)
-	conferir(g.vida==1440 and exp.vida_chefe.visible and g.is_in_group("alvos"),"Início do combate")
+	conferir(g.vida==1728 and exp.vida_chefe.visible and g.is_in_group("alvos"),"Início do combate")
 	var outro := b.duplicate() as Besouro
 	cena.add_child(outro)
 	outro.process_mode = Node.PROCESS_MODE_DISABLED
@@ -415,7 +420,7 @@ func testar_chefe() -> void:
 	g._physics_process(.35)
 	conferir(b.vida==77,"Martelada")
 	g._physics_process(1.2)
-	b.combate.atualizar(.2,"defender",true,false)
+	b.combate.atualizar(.13,"defender",true,false)
 	g._physics_process(.1)
 	g._physics_process(.9)
 	conferir(b.vida==77,"Bloqueio")
@@ -423,7 +428,7 @@ func testar_chefe() -> void:
 	for dt in [1.2,.1,1.,1.25,.9,.1]:
 		g._physics_process(dt)
 	conferir(b.vida==41,"Esmagamento único")
-	conferir(not g.receber_dano(990) and g.vida==720 and not g.receber_dano(50),"Interromper em 50%")
+	conferir(not g.receber_dano(990) and g.vida==g.VIDA/2 and not g.receber_dano(50),"Interromper em 50%")
 	g._physics_process(.85)
 	conferir(g.estado==g.RUGIR and g.urrou and g.altura==0,"Rugir antes da fuga")
 	g._physics_process(.7)
@@ -452,7 +457,7 @@ func testar_chefe() -> void:
 	g._physics_process(1.5)
 	g._physics_process(1.2)
 	exp._process(1.)
-	conferir(g.vida==720 and exp.vida_chefe.visible and g.estado==g.PASSOS,"Retorno com meia vida")
+	conferir(g.vida==g.VIDA/2 and exp.vida_chefe.visible and g.estado==g.PASSOS,"Retorno com meia vida")
 	await foto("goliat-retorno")
 	conferir(g.furioso and g.sprite.material!=null,"Forma furiosa")
 	g._physics_process(.1)
@@ -623,7 +628,7 @@ func testar_cinematica() -> void:
 		root.push_input(usar)
 		conferir(b.vida==74 and b.itens_rapidos[0].is_empty(),"Usar poção com tecla 1")
 		var saldo_antes: int = lab.seiva
-		exp.hordas.espalhar(b.global_position+Vector2(0,172),exp.equipe.get_child(0),3)
+		exp.hordas.espalhar(b.global_position+Vector2(0,550),exp.equipe.get_child(0),3)
 		for i in 56:
 			await physics_frame
 		conferir(lab.seiva==saldo_antes and exp.gotas_seiva.get_child_count()==3,"Seiva aguardando coleta")
@@ -671,7 +676,7 @@ func testar_cinematica() -> void:
 		if g.estado==g.PASSOS:
 			break
 	conferir(g.estado==g.PASSOS and b.is_physics_processing(),"Controles após o berro")
-	g.receber_dano(800)
+	g.receber_dano(g.METADE)
 	for i in 1000:
 		await physics_frame
 		for inimigo in exp.hordas.get_children():
@@ -679,11 +684,16 @@ func testar_cinematica() -> void:
 				inimigo.receber_dano(inimigo.VIDA)
 		if g.estado==g.PASSOS:
 			break
-	conferir(g.estado==g.PASSOS and g.vida==720 and b.is_physics_processing(),"Controles após reforços")
+	conferir(g.estado==g.PASSOS and g.vida==g.VIDA/2 and b.is_physics_processing(),"Controles após reforços")
 	exp.voltar()
 	conferir(b.is_physics_processing() and not exp.vida_chefe.visible,"Limpeza da arena")
 
 func executar() -> void:
+	if DisplayServer.get_name()=="headless":
+		root.mode = Window.MODE_WINDOWED
+		root.size = Vector2i(1280,720)
+		for i in 3:
+			await process_frame
 	cena = preload("res://principal.tscn").instantiate()
 	lab = cena.get_node("Bancadas")
 	exp = cena.get_node("Expedicao")
@@ -691,6 +701,8 @@ func executar() -> void:
 	root.add_child(cena)
 	b = lab.b
 	b.set_physics_process(false)
+	lab.pets.cores = [0,2]
+	lab.pets.humores = [0,1]
 	lab.pets.equipe = [0,1]
 	lab._atualizar_pets()
 	await physics_frame
@@ -878,7 +890,7 @@ func executar() -> void:
 		await physics_frame
 		conferir(exp.sala==-1 and not exp.marcada and not exp.porta.disabled,"Voltar e fechar")
 		conferir(exp.som.musica.stream==exp.som.TRILHA,"Música do laboratório")
-		conferir(cena.camera.limit_bottom==1088 and b.z_index==0,"Restaurar laboratório")
+		conferir(cena.camera.limit_top==84 and cena.camera.limit_bottom==1025 and b.z_index==0,"Restaurar laboratório")
 		for i in 50:
 			b.avancar(Vector2.DOWN,1.0/60)
 		conferir(b.position.y>910 and b.position.y<925 and lab.painel.treino_disponivel,"Porta bloqueada após retorno")

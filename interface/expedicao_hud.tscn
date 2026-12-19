@@ -1,0 +1,120 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://interface/rota.gd" id="rota"]
+[ext_resource type="Script" path="res://interface/palco.gd" id="palco"]
+[ext_resource type="Theme" path="res://interface/tema.tres" id="tema"]
+
+[node name="ExpedicaoHUD" type="CanvasLayer"]
+layer = 2
+
+[node name="Mapa" type="Control" parent="."]
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -302.0
+offset_top = 101.0
+offset_right = -22.0
+offset_bottom = 234.0
+mouse_filter = 2
+script = ExtResource("rota")
+
+[node name="Titulo" type="Label" parent="."]
+visible = false
+offset_left = 26.0
+offset_top = 101.0
+offset_right = 656.0
+offset_bottom = 151.0
+theme = ExtResource("tema")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Estado" type="Label" parent="."]
+visible = false
+offset_left = 26.0
+offset_top = 156.0
+offset_right = 256.0
+offset_bottom = 199.0
+theme = ExtResource("tema")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Equipe" type="HBoxContainer" parent="."]
+visible = false
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -205.0
+offset_right = 20.0
+offset_bottom = -67.0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="VidaChefe" type="Control" parent="."]
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -370.0
+offset_top = 101.0
+offset_right = 370.0
+offset_bottom = 187.0
+mouse_filter = 2
+
+[node name="Aviso" type="Label" parent="."]
+visible = false
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -456.0
+offset_top = -200.0
+offset_right = 456.0
+offset_bottom = -140.0
+theme = ExtResource("tema")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Tela" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0824, 0.0549, 0.1451, 1)
+
+[node name="Palco" type="Control" parent="Tela"]
+mouse_filter = 2
+script = ExtResource("palco")
+
+[node name="Titulo" type="Label" parent="Tela/Palco"]
+offset_top = 206.0
+offset_right = 1672.0
+offset_bottom = 286.0
+theme = ExtResource("tema")
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "Terrário Contaminado"
+
+[node name="Roteiro" type="Control" parent="Tela/Palco"]
+offset_left = 411.0
+offset_top = 330.0
+offset_right = 1261.0
+offset_bottom = 680.0
+mouse_filter = 2
+script = ExtResource("rota")
+
+[node name="Legenda" type="Label" parent="Tela/Palco"]
+offset_top = 735.0
+offset_right = 1672.0
+offset_bottom = 795.0
+theme = ExtResource("tema")
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "Carregando expedição…"
+
+[node name="Barra" type="ProgressBar" parent="Tela/Palco"]
+offset_left = 526.0
+offset_top = 824.0
+offset_right = 1146.0
+offset_bottom = 839.0
+show_percentage = false

@@ -5,8 +5,9 @@ uniform float tempo = 0.0;
 uniform bool estufa = true;
 
 void fragment() {
-	vec2 p = UV / TEXTURE_PIXEL_SIZE;
-	vec2 pixel = TEXTURE_PIXEL_SIZE;
+	// As máscaras usam as coordenadas da pintura original, inclusive em 2×.
+	vec2 pixel = 1.0 / vec2(1536.0, 1024.0);
+	vec2 p = UV / pixel;
 	vec3 cor = COLOR.rgb;
 	// Variação da luz nas margens, preservando os contornos das folhas.
 	float lateral = min(p.x,1536.-p.x);
@@ -59,15 +60,15 @@ void fragment() {
 		// Poça rasa: preservar o reflexo das janelas, sem uma terceira queda.
 		float r = length(q*vec2(1.,1.95));
 		float movimento = sin(q.y*.64+tempo*1.5)+.6*sin(q.y*.9+tempo*.85+q.x*.07);
-		vec2 uv = p+vec2(movimento,.35*movimento)*(1.-smoothstep(53.,99.,r));
+		vec2 uv = p;
 		cor = texture(TEXTURE,uv*pixel).rgb;
 		float fio = (1.-smoothstep(3.,6.,abs(q.x)))*smoothstep(-53.,-46.,q.y)*(1.-smoothstep(-19.,0.,q.y));
 		cor = mix(cor,texture(TEXTURE,(uv+vec2(7.,0.))*pixel).rgb,fio);
 		// Interpolar as duas margens sem passar pelos pixels da antiga gota.
-		float y = (878.+q.y*.27+movimento)*pixel.y;
+		float y = (878.+q.y*.27)*pixel.y;
 		vec3 acima = mix(texture(TEXTURE,vec2(min(uv.x,200.)*pixel.x,y)).rgb,
 			texture(TEXTURE,vec2(max(uv.x,212.)*pixel.x,y)).rgb,smoothstep(200.,212.,uv.x));
-		vec3 abaixo = texture(TEXTURE,vec2(uv.x,922.+q.y*.27+movimento)*pixel).rgb;
+		vec3 abaixo = texture(TEXTURE,vec2(uv.x,922.+q.y*.27)*pixel).rgb;
 		vec3 reflexo = mix(acima,abaixo,smoothstep(-17.,10.,q.y));
 		float centro = 1.-smoothstep(35.,52.,r);
 		cor = mix(cor,mix(reflexo,vec3(.18,.23,.24),.46),centro);

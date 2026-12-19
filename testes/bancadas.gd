@@ -95,11 +95,11 @@ func executar() -> void:
 	treino.alternar()
 	var combate = lab.b.combate
 	combate.animacao = "golpe"
-	combate._atingir(160,20,-1)
+	combate._atingir(combate.kit.golpe,160,20,180)
 	verificar(treino.get_child(0).vida == 76,"Quitina")
 	combate.acertados.clear()
 	combate.animacao = "impacto"
-	combate._atingir(160,66,-1)
+	combate._atingir(combate.kit.impacto,160,66,180)
 	verificar(treino.get_child(0).vida == 0,"Ressonância")
 	combate.limpar()
 	combate.atualizar(0.01,"investir",false,false)

@@ -11,7 +11,13 @@ uniform bool parado = true;
 uniform vec4 encaixe = vec4(0.);
 uniform int cabeca = 0;
 uniform vec4 peca = vec4(0.,0.,1.,1.);
+uniform float passo_quadro = 512.0;
+uniform float margem_quadro = 0.0;
 varying vec2 local_pet;
+
+vec2 coordenada_quadro(vec2 pixel) {
+	return mod(pixel,passo_quadro)-vec2(margem_quadro);
+}
 
 void vertex() {
 	local_pet = VERTEX;
@@ -47,7 +53,7 @@ float fissuras(vec2 p) {
 void fragment(){
 	vec2 uv = UV;
 	if (humor>=0 && parado) {
-		vec2 p = mod(UV/TEXTURE_PIXEL_SIZE,512.0);
+		vec2 p = coordenada_quadro(UV/TEXTURE_PIXEL_SIZE);
 		float x = humor%3==0 ? 275.0 : (humor%3==1 ? 256.0 : 246.0);
 		vec2 olho = p-vec2(x,237.0);
 		float pupila = 1.0-smoothstep(70.,93.,length(olho));
@@ -64,7 +70,7 @@ void fragment(){
 			vec2(280,252),vec2(255,246),vec2(242,236)};
 		vec2 raio[6] = {vec2(96,91),vec2(96,90),vec2(94,90),
 			vec2(93,79),vec2(90,87),vec2(93,88)};
-		vec2 q = (mod(UV/TEXTURE_PIXEL_SIZE,512.0)-centro[humor])/raio[humor];
+		vec2 q = (coordenada_quadro(UV/TEXTURE_PIXEL_SIZE)-centro[humor])/raio[humor];
 		float r = length(q);
 		float curva = q.x*q.x*0.14;
 		float abertura = (humor==1 || humor==3) ? 0.03 : -1.05;

@@ -154,6 +154,11 @@ func _draw() -> void:
 	if ult>=1:
 		draw_circle(gema,18+3*sin(tempo*5),Color(OURO,.25),true,-1,true)
 	_joia(gema,12,brilho if ult>=1 else Color("866593"))
+	# A guarda aparece enquanto está sendo usada ou se recupera.
+	var guarda: float = jogador.combate.guarda/jogador.combate.kit.casco.guarda_max
+	if guarda<.999 or jogador.combate.bloqueando():
+		_faixa(q+Vector2(0,15),211,7,TINTA,TINTA)
+		_faixa(q+Vector2(0,16),15+192*guarda,5,Color("96e8dc"),Color("477f8c"))
 	_aro(c,60)
 	# Recorte circular do busto no primeiro quadro frontal.
 	var pontos := PackedVector2Array()

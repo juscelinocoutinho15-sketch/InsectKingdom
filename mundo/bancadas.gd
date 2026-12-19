@@ -1,6 +1,8 @@
 extends CanvasLayer
 
 const TEMA := preload("res://interface/tema.tres")
+const Palco := preload("res://interface/palco.gd")
+const Posicionamento := preload("res://interface/posicionamento.gd")
 const OURO := Color("ffcf74")
 const VERDE := Color("92f4d8")
 const Rota := preload("res://interface/rota.gd")
@@ -18,6 +20,7 @@ var proximo_pet := 0
 var ovos_mapa: Array[Sprite2D] = []
 var visores := []
 var arquivo := "user://laboratorio.cfg"
+var presente_teste_recebido := false
 var pontos := 3
 var seiva: int:
 	get: return b.feira.seiva
@@ -38,6 +41,7 @@ func _ready() -> void:
 	var dados := ConfigFile.new()
 	if dados.load(arquivo) == OK:
 		pontos = maxi(0,int(dados.get_value("lab","pontos",3)))
+		presente_teste_recebido = bool(dados.get_value("teste","presente_sala_especial",false))
 		for i in ESTUDOS.size():
 			b.combate.pesquisa[i] = clampi(int(dados.get_value("lab",ESTUDOS[i],0)),0,3)
 	pets.carregar(dados)
@@ -79,8 +83,10 @@ func _ready() -> void:
 	fundo.color = Color("10091dcc")
 	add_child(fundo)
 	fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var palco := Palco.new()
+	fundo.add_child(palco)
 	var centro := CenterContainer.new()
-	fundo.add_child(centro)
+	palco.add_child(centro)
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var caixa := PanelContainer.new()
 	caixa.theme_type_variation = "Cartao"
@@ -102,6 +108,7 @@ func _salvar(atualizar_pets := true) -> void:
 	if FileAccess.file_exists(arquivo):
 		dados.load(arquivo)
 	dados.set_value("lab","pontos",pontos)
+	dados.set_value("teste","presente_sala_especial",presente_teste_recebido)
 	b.feira.gravar(dados)
 	for placa in expedicao.equipe.get_children():
 		if is_instance_valid(placa.jogador) and placa.jogador!=b and not placa.jogador.remoto:
@@ -114,8 +121,20 @@ func _salvar(atualizar_pets := true) -> void:
 		_atualizar_pets()
 
 
+func conceder_ovo_teste() -> int:
+	if presente_teste_recebido:
+		return -1
+	var cor := randi_range(0,pets.CORES.size()-1)
+	pets.estoque.append(cor)
+	presente_teste_recebido = true
+	_salvar()
+	return cor
+
+
 func _atualizar_pets() -> void:
 	mapa.get_node("Terrario").atualizar(pets)
+	if has_node("../Cooperativo"):
+		get_node("../Cooperativo").atualizar_pets()
 	for i in 4:
 		var ovo := ovos_mapa[i]
 		if pets.slots[i]<0:
@@ -169,13 +188,13 @@ func _input(evento: InputEvent) -> void:
 
 
 func _abrir() -> void:
-	if get_tree().paused or _perto() < 0 or b.combate.ativo():
+	if get_tree().paused or painel.bloqueado_local() or _perto() < 0 or b.combate.ativo():
 		return
 	aberta = _perto()
 	painel.get_node("%Direcional").soltar()
 	painel.process_mode = Node.PROCESS_MODE_DISABLED
 	painel.hide()
-	get_tree().paused = true
+	painel.bloquear_mundo("bancada",true)
 	uso.hide()
 	faixa.hide()
 	fundo.show()
@@ -195,7 +214,7 @@ func _fechar() -> void:
 	fundo.hide()
 	painel.show()
 	painel.process_mode = Node.PROCESS_MODE_ALWAYS
-	get_tree().paused = false
+	painel.bloquear_mundo("bancada",false)
 
 
 func _texto(pai: Control, conteudo: String, tamanho: int, cor: Color) -> void:
@@ -227,6 +246,7 @@ func _menu(mensagem := "") -> void:
 		_mural()
 		return
 	var cabecalho := HBoxContainer.new()
+	cabecalho.add_theme_constant_override("separation",24)
 	lista.add_child(cabecalho)
 	_texto(cabecalho,"Aprimoramentos científicos",36,OURO)
 	_texto(cabecalho,"%d pts de pesquisa" % pontos,24,VERDE)
@@ -251,6 +271,7 @@ func _menu(mensagem := "") -> void:
 
 func _mural() -> void:
 	var topo := HBoxContainer.new()
+	topo.add_theme_constant_override("separation",24)
 	lista.add_child(topo)
 	_texto(topo,"Expedições",38,OURO)
 	_texto(topo,"Laboratório    •    Área segura",23,VERDE)
@@ -322,15 +343,14 @@ func _process(delta: float) -> void:
 		uso.hide()
 		faixa.hide()
 		return
-	var centro := get_viewport().get_visible_rect().size.x * 0.5
 	var posto := _perto()
 	uso.visible = posto >= 0 and not b.combate.ativo()
 	if uso.visible:
-		uso.text = painel.get_node("%Teclas").nome("interagir") + ["   •   Escolher expedição","   •   Falar com a cientista","   •   Falar com a veterinária","   •   Abrir loja pet"][posto]
+		uso.text = painel.get_node("%Teclas").nome_atalho("interagir") + ["   •   Escolher expedição","   •   Falar com a cientista","   •   Falar com a veterinária","   •   Abrir loja pet"][posto]
 		uso.reset_size()
-		uso.position = Vector2(centro-uso.size.x/2,870)
+		Posicionamento.colocar(uso,Vector2(0.5,1),Vector2(-uso.size.x/2,-218),uso.size)
 	faixa.visible = not salvo
 	if not salvo:
 		faixa.text = "Progresso não salvo"
 		faixa.reset_size()
-		faixa.position = Vector2(centro-faixa.size.x/2,963)
+		Posicionamento.colocar(faixa,Vector2(0.5,1),Vector2(-faixa.size.x/2,-125),faixa.size)

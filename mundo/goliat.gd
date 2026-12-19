@@ -4,6 +4,7 @@ signal derrotado(origem: Vector2)
 
 enum { CHEGADA, DESAFIO, PASSOS, ERGUER, SUBIR, VOAR, MERGULHAR, REPOUSO, RUGIR, FUGA, AUSENTE, CAIDO, CHIFRADA }
 const Fissura := preload("res://mundo/fissura.gd")
+const Reacao := preload("res://mundo/reacao_combate.gd")
 const ELMOS := [
 	Vector2(183,84),Vector2(498,84),Vector2(810,86),Vector2(1127,90),
 	Vector2(179,409),Vector2(482,402),Vector2(784,394),Vector2(1141,474),
@@ -13,20 +14,21 @@ const ELMOS := [
 	Vector2(188,446),Vector2(502,446),Vector2(807,463),Vector2(1123,470),
 	Vector2(118,700),Vector2(417,715),Vector2(700,737),Vector2(1000,770),
 	Vector2(62,1070),Vector2(366,1090),Vector2(665,1124),Vector2(1130,1191)]
+var tempo_asas := 0.
 const PREPARO := .94
 var furioso := false
 var pose_rede := 0
 var ate_fissura := 0
 var rumo := Vector2.RIGHT
 var alcance := 0.
-const VIDA := 1440
-const METADE := 720
+const VIDA := 1728
+const METADE := 864
 const BASE := preload("res://arte/goliat.png")
 const FASES := preload("res://arte/goliat_fases.png")
 const FAIXAS := [0,306,608,944,1254]
 const CORTES := [0,310,616,929,1254]
 const APOIOS := [290,292,292,291,594,592,602,613,917,917,919,914,1213,1223,1226,1226]
-const ASAS := [20,21,22,23,22,21]
+const ASAS := [21,22,23,22]
 var segunda := false
 var foco := 0.
 var pausados: Array[Besouro] = []
@@ -48,6 +50,7 @@ var estado := DESAFIO
 var t := 0.
 var altura := 0.
 var brilho := 0.
+var opacidade := 1.
 var tremor := 0.
 var golpes := 0
 var sprite := Sprite2D.new()
@@ -131,7 +134,7 @@ func _aproximar() -> void:
 	var lado := 1. if esquerda else -1.
 	position = (inicio-Vector2(470*lado,210)).lerp(centro,smoothstep(0,.83,f))
 	position.y += 170*sin(TAU*f)*(1.-f)
-	var x: int = ASAS[floori(t*18)%6]-20
+	var x: int = _asa()-20
 	silhueta.region_rect = Rect2(CORTES[x],306,CORTES[x+1]-CORTES[x],302)
 	silhueta.modulate.a = .45+.35*f
 	if f>.85:
@@ -167,8 +170,13 @@ func _escolher_alvo() -> void:
 		repeticoes = repeticoes+1 if escolhido==alvo else 1
 		alvo = escolhido
 
+func _asa() -> int:
+	return ASAS[floori(tempo_asas*12.)%ASAS.size()]
+
 func _pose(i: int) -> void:
 	pose_rede = i
+	sprite.flip_h = esquerda
+	sprite.position.x = 0.
 	if furioso:
 		sprite.material.set_shader_parameter("elmo",ELMOS[i])
 	var extra := i>=16
@@ -178,7 +186,6 @@ func _pose(i: int) -> void:
 	var y := floori(i/4.)
 	var recorte := Rect2(COLUNAS[x],LINHAS[y],COLUNAS[x+1]-COLUNAS[x],LINHAS[y+1]-LINHAS[y])
 	sprite.region_rect = recorte
-	sprite.flip_h = esquerda
 	var apoio: float = PES[i]
 	# O tórax fica na mesma altura enquanto as asas batem.
 	if i in [9,10]:
@@ -187,6 +194,8 @@ func _pose(i: int) -> void:
 		recorte = Rect2(CORTES[x],FAIXAS[y],CORTES[x+1]-CORTES[x],FAIXAS[y+1]-FAIXAS[y])
 		sprite.region_rect = recorte
 		apoio = APOIOS[i]
+		if i==6:
+			sprite.position.x = 5. if esquerda else -5.
 	sprite.position.y = (recorte.get_center().y-apoio)*sprite.scale.y-altura-exp.terreno.altura(position)
 
 func _mudar(novo: int) -> void:
@@ -198,6 +207,8 @@ func _mudar(novo: int) -> void:
 		exp.b.combate.som.emit("asas")
 	elif novo==PASSOS:
 		_escolher_alvo()
+	elif novo in [CHEGADA,FUGA]:
+		tempo_asas = 0.
 	elif novo==REPOUSO and furioso:
 		ate_fissura = maxi(0,ate_fissura-1)
 
@@ -239,7 +250,7 @@ func _bater(aereo: bool) -> void:
 	if aereo:
 		position = destino
 		altura = 0.
-		add_to_group("alvos")
+		preload("res://mundo/consulta_alvos.gd").registrar(self)
 		golpes = 0
 	else:
 		golpes += 1
@@ -251,11 +262,12 @@ func _bater(aereo: bool) -> void:
 	tremor = .34 if aereo else .21
 	for painel in exp.equipe.get_children():
 		var jogador: Besouro = painel.jogador
-		if jogador.global_position.distance_to(centro)>raio or jogador.combate.esquivando():
+		if jogador.vida<=0 or not Reacao.dentro_do_raio(jogador,centro,raio):
 			continue
-		var linha := PhysicsRayQueryParameters2D.create(centro,jogador.global_position,1)
-		if get_world_2d().direct_space_state.intersect_ray(linha).is_empty():
-			jogador.receber_dano(36 if aereo else 23)
+		if Reacao.caminho_livre(jogador,centro):
+			var dano_base := 36 if aereo else 23
+			var dano_final := roundi(dano_base * (1.5 if furioso else 1.0))
+			jogador.receber_dano(dano_final,false,self)
 
 func _physics_process(delta: float) -> void:
 	if exp.jogo.get_node("Cooperativo").aguardando():
@@ -264,9 +276,10 @@ func _physics_process(delta: float) -> void:
 	if furioso and estado in [PASSOS,ERGUER,SUBIR,VOAR,MERGULHAR,REPOUSO]:
 		passo *= 1.25
 	t += passo
+	if estado in [CHEGADA,SUBIR,VOAR,MERGULHAR,FUGA]:
+		tempo_asas += passo
 	brilho = maxf(0.,brilho-delta)
 	tremor = maxf(0.,tremor-delta)
-	exp.camera.offset = Vector2(sin(t*113),cos(t*91))*tremor*28
 	if estado==AUSENTE:
 		return
 	if not is_instance_valid(alvo) or alvo.vida<=0:
@@ -291,7 +304,7 @@ func _physics_process(delta: float) -> void:
 				tremor = .18
 			foco = 1.-smoothstep(1.35,1.95,fase)
 			if fase>=1.95:
-				add_to_group("alvos")
+				preload("res://mundo/consulta_alvos.gd").registrar(self)
 				liberar_jogadores()
 				_mudar(PASSOS)
 		RUGIR:
@@ -304,7 +317,7 @@ func _physics_process(delta: float) -> void:
 				_mudar(FUGA)
 		FUGA:
 			altura = 1470.*pow(clampf((t-.32)/1.22,0.,1.),2)
-			_pose(16 if t<.12 else 17 if t<.25 else 8 if t<.38 else ASAS[floori(t*18)%6])
+			_pose(16 if t<.12 else 17 if t<.25 else 8 if t<.38 else 20 if t<.46 else _asa())
 			sombra.modulate.a = 1.-smoothstep(.65,1.5,t)
 			if t>=1.55:
 				hide()
@@ -334,7 +347,7 @@ func _physics_process(delta: float) -> void:
 			if t>=PREPARO:
 				var fenda := Fissura.new()
 				exp.projeteis.add_child(fenda)
-				fenda.iniciar(exp,global_position,rumo,alcance)
+				fenda.iniciar(exp,global_position,rumo,alcance,furioso)
 				exp.jogo._marcar_solo(global_position,.85)
 				exp.b.combate.som.emit("goliat")
 				tremor = .3
@@ -348,17 +361,18 @@ func _physics_process(delta: float) -> void:
 				_bater(false)
 		SUBIR:
 			altura = ALTITUDE*smoothstep(.18,.94,t)
-			_pose(7 if t<.12 else 16 if t<.22 else 8 if t<.36 else ASAS[floori(t*18)%6])
+			_pose(7 if t<.12 else 16 if t<.22 else 8 if t<.36 else 20 if t<.44 else _asa())
 			if t>=.94:
 				_mudar(VOAR)
 		VOAR:
-			esquerda = vetor.x<0
+			if absf(vetor.x)>20.:
+				esquerda = vetor.x<0
 			var sobrevoo: Vector2 = get_parent().to_local(alvo.global_position)
 			# Aproximação pelo sul junto à borda superior da estufa.
 			sobrevoo.y = maxf(740.,sobrevoo.y)
 			position = inicio.lerp(sobrevoo,smoothstep(0,1.2,t)*.82)
 			altura = ALTITUDE+10*sin(t*8.)
-			_pose(ASAS[floori(t*18)%6])
+			_pose(_asa())
 			if t>=1.2:
 				destino = _pouso(get_parent().to_local(alvo.global_position))
 				raio = ESMAGAR
@@ -368,7 +382,7 @@ func _physics_process(delta: float) -> void:
 			var f := clampf((t-AVISO+QUEDA)/QUEDA,0.,1.)
 			position = inicio.lerp(destino,f)
 			altura = ALTITUDE*(1.-f*f)
-			_pose(11 if f>.4 else 10 if f>0 else ASAS[floori(t*18)%6])
+			_pose(11 if f>.4 else 10 if f>0 else _asa())
 			if t>=AVISO:
 				_bater(true)
 		REPOUSO:
@@ -388,9 +402,9 @@ func _physics_process(delta: float) -> void:
 				set_physics_process(false)
 				hide()
 	z_index = 210 if altura>0 else roundi(position.y/10.)
-	sprite.modulate = Color.WHITE*(1.+brilho*4.)
-	if altura==0 and vetor.y<0 and vetor.y> -265 and absf(vetor.x)<120:
-		sprite.modulate.a = .62
+	var encobre := altura==0 and vetor.y<0 and vetor.y> -265 and absf(vetor.x)<120
+	opacidade = move_toward(opacidade,.62 if encobre else 1.,delta*2.5)
+	sprite.modulate = Color(Color.WHITE*(1.+brilho*4.),opacidade)
 	sombra.queue_redraw()
 
 func _solo() -> void:

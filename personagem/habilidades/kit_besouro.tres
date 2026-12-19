@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="KitCombate" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://personagem/kit_combate.gd" id="1"]
+[ext_resource type="Resource" path="res://personagem/habilidades/golpe.tres" id="golpe"]
+[ext_resource type="Resource" path="res://personagem/habilidades/varrida.tres" id="varrida"]
+[ext_resource type="Resource" path="res://personagem/habilidades/estocada.tres" id="estocada"]
+[ext_resource type="Resource" path="res://personagem/habilidades/investida.tres" id="investida"]
+[ext_resource type="Resource" path="res://personagem/habilidades/esquiva.tres" id="esquiva"]
+[ext_resource type="Resource" path="res://personagem/habilidades/casco.tres" id="casco"]
+[ext_resource type="Resource" path="res://personagem/habilidades/impacto.tres" id="impacto"]
+
+[resource]
+script = ExtResource("1")
+resource_name = "Besouro"
+golpe = ExtResource("golpe")
+varrida = ExtResource("varrida")
+estocada = ExtResource("estocada")
+investida = ExtResource("investida")
+esquiva = ExtResource("esquiva")
+casco = ExtResource("casco")
+impacto = ExtResource("impacto")

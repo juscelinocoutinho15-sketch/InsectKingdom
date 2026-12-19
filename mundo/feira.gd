@@ -57,7 +57,8 @@ func gravar(cfg: ConfigFile) -> void:
 		cfg.set_value(secao,"ovos",pets.estoque)
 	for i in 2:
 		var item: Dictionary = jogador.itens_rapidos[i]
-		cfg.set_value(secao,"item%d"%i,[] if item.is_empty() else [IDS.find(item.id),item.quantidade])
+		var persistentes: int = item.get("quantidade",0)-item.get("temporarias",0)
+		cfg.set_value(secao,"item%d"%i,[] if item.is_empty() or persistentes<=0 else [IDS.find(item.id),persistentes])
 
 func renovar(agora: int) -> bool:
 	if prazo>agora and estoque.size()==5:
@@ -103,6 +104,26 @@ func icone(id: int) -> Texture2D:
 func _equipar(i: int, id: int, quantidade: int) -> void:
 	jogador.equipar_item(i,IDS[id],icone(id),quantidade)
 
+func conceder_poco_expedicao() -> void:
+	# Torna a concessão idempotente se o carregamento/rede repetir a chamada.
+	perder_poco_expedicao()
+	for i in 2:
+		if jogador.itens_rapidos[i].is_empty():
+			_equipar(i,0,4)
+			jogador.itens_rapidos[i]["temporarias"] = 4
+			return
+
+func perder_poco_expedicao() -> void:
+	for i in 2:
+		var item: Dictionary = jogador.itens_rapidos[i]
+		var temporarias: int = item.get("temporarias",0)
+		if temporarias<=0:
+			continue
+		item["quantidade"] = maxi(0,item.get("quantidade",0)-temporarias)
+		item["temporarias"] = 0
+		if item["quantidade"]<=0:
+			jogador.retirar_item(i)
+
 func espaco(id: int) -> int:
 	var livre := -1
 	for i in 2:
@@ -124,6 +145,11 @@ func impedimento(id: int) -> String:
 	return ""
 
 func comprar(id: int) -> bool:
+	if lab.expedicao.visitante:
+		return lab.expedicao.jogo.get_node("Cooperativo").solicitar_compra(id)
+	return comprar_local(id)
+
+func comprar_local(id: int) -> bool:
 	if renovar(int(Time.get_unix_time_from_system())) or not id in range(IDS.size()) or impedimento(id)!="":
 		return false
 	if id==4:
@@ -133,8 +159,6 @@ func comprar(id: int) -> bool:
 		_equipar(i,id,1+jogador.itens_rapidos[i].get("quantidade",0))
 	seiva -= PRECO[id]
 	estoque[id] -= 1
-	if lab.expedicao.visitante:
-		lab.expedicao.jogo.get_node("Cooperativo").inventario()
 	lab._salvar(false)
 	return true
 
@@ -158,6 +182,8 @@ func _gastar(i: int) -> void:
 	gastou.emit(i)
 	var item: Dictionary = jogador.itens_rapidos[i]
 	item.quantidade -= 1
+	if item.get("temporarias",0)>0:
+		item.temporarias -= 1
 	if item.quantidade==0:
 		jogador.retirar_item(i)
 	lab._salvar(false)

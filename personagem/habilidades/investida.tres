@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="HabilidadeCombate" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://personagem/habilidade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+resource_name = "investida"
+id = &"investida"
+dano = 35
+alcance = 78.0
+meia_abertura = 90.0
+duracao = 0.5
+contato_inicio = 0.09
+contato_fim = 0.38
+deslocamento = 261.0
+movimento_inicio = 0.09
+movimento_fim = 0.38
+recarga = 1.25
+recuperacao_erro = 0.25
+cancelar_desde = 0.4
+empurrao = 85.0
+atordoamento = 0.2

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="HabilidadeCombate" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://personagem/habilidade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+resource_name = "varrida"
+id = &"varrida"
+dano = 18
+alcance = 124.0
+meia_abertura = 88.0
+duracao = 0.47
+contato_inicio = 0.12
+contato_fim = 0.27
+cancelar_desde = 0.32
+empurrao = 55.0
+atordoamento = 0.13

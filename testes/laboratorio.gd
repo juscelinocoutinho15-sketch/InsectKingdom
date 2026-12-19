@@ -112,7 +112,8 @@ func _executar() -> void:
 		besouro.reiniciar()
 		_simular(Vector2(lado, 0), 500)
 		cena._process(1.0)
-		var borda := 836.0 if lado < 0 else 1987.0
+		var metade: float = cena.get_viewport_rect().size.x / (2.0 * cena.camera.zoom.x)
+		var borda: float = metade if lado < 0 else 2823.0 - metade
 		_verificar(abs(cena.camera.position.x - borda) < 1, "Limite da câmera")
 		_verificar(abs(besouro.position.x - (114.5 if lado < 0 else 2709.1)) < 4, "Limite lateral")
 		cena._reiniciar()

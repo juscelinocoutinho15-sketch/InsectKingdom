@@ -13,10 +13,47 @@ const CAMPOS := [
 	["comprimento","frente","idade","rotation","pontos"],
 	["altura","tempo","saltos","impacto","piso","marca","subida"]
 ]
+const EfeitoAcerto := preload("res://mundo/efeito_acerto.gd")
 var copias := {}
+var reserva := {}
+const LIMITE_RESERVA := 8
 
 func limpar() -> void:
+	for m in copias.values():
+		_recolher(m)
 	copias.clear()
+
+func liberar_reserva() -> void:
+	for grupo in reserva.values():
+		for m in grupo:
+			if is_instance_valid(m):
+				m.free()
+	reserva.clear()
+
+func _recolher(m) -> void:
+	if not is_instance_valid(m) or m.is_queued_for_deletion():
+		return
+	var tipo := TIPOS.find(m.get_script())
+	if tipo<0 or tipo>=3:
+		if tipo!=3:
+			m.queue_free()
+		return
+	var grupo: Array = reserva.get(tipo,[])
+	if grupo.size()>=LIMITE_RESERVA:
+		m.queue_free()
+		return
+	if m.get_parent():
+		m.get_parent().remove_child(m)
+	grupo.append(m)
+	reserva[tipo] = grupo
+
+func _obter(tipo: int):
+	var grupo: Array = reserva.get(tipo,[])
+	if not grupo.is_empty():
+		var m = grupo.pop_back()
+		m.estado = -1
+		return m
+	return TIPOS[tipo].new()
 
 func capturar(exp,jogadores: Dictionary) -> Array:
 	var dados := []
@@ -39,18 +76,19 @@ func capturar(exp,jogadores: Dictionary) -> Array:
 			dados.append(info)
 	return dados
 
-func aplicar(exp,jogadores: Dictionary,dados: Array) -> void:
+func aplicar(exp,jogadores: Dictionary,dados: Array,posicoes := {}) -> void:
 	var anteriores := copias.duplicate()
 	for info in dados:
 		var id: int = info[0]
 		var tipo: int = info[1]
 		anteriores.erase(id)
 		var m = copias.get(id)
+		var ja_existia := is_instance_valid(m)
 		if not is_instance_valid(m):
 			if tipo==3:
 				m = exp.hordas.chefe
 			else:
-				m = TIPOS[tipo].new()
+				m = _obter(tipo) if tipo<3 else TIPOS[tipo].new()
 				m.position = info[2]
 				if tipo<3:
 					m.jogador = exp.b
@@ -67,15 +105,20 @@ func aplicar(exp,jogadores: Dictionary,dados: Array) -> void:
 					exp.projeteis.add_child(m)
 				m.set_physics_process(false)
 			copias[id] = m
-		m.position = info[2]
+		m.position = posicoes.get(id,info[2])
 		m.z_index = info[3]
 		m.z_as_relative = false
 		m.modulate = info[4]
 		m.visible = info[5]
 		var anterior: int = m.estado if tipo<4 else -1
+		var vida_anterior: int = m.vida if tipo<4 else -1
 		for i in CAMPOS[tipo].size():
 			m.set(CAMPOS[tipo][i],info[6][i])
 		if tipo<4:
+			if ja_existia and anterior>=0 and m.vida<vida_anterior:
+				var efeito := EfeitoAcerto.new()
+				exp.jogo.add_child(efeito)
+				efeito.iniciar(m.global_position,vida_anterior-m.vida)
 			m.sprite.flip_h = info[7][1]
 			m.sprite.visible = info[7][2]
 			m.sprite.modulate = info[7][3]
@@ -132,6 +175,15 @@ func aplicar(exp,jogadores: Dictionary,dados: Array) -> void:
 					m._voar(m.t/m.duracao)
 		m.queue_redraw()
 	for id in anteriores:
-		if is_instance_valid(anteriores[id]):
-			anteriores[id].queue_free()
+		_recolher(anteriores[id])
 		copias.erase(id)
+
+func mover_copias(posicoes: Dictionary) -> void:
+	for id in posicoes:
+		var m = copias.get(id)
+		if not is_instance_valid(m):
+			continue
+		m.position = posicoes[id]
+		if m.has_method("_atualizar_tunel"):
+			m.solo.position = -m.position
+			m.solo.queue_redraw()

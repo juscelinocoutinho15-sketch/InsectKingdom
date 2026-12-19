@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://interface/painel.gd" id="painel"]
 [ext_resource type="Script" path="res://interface/atalhos.gd" id="teclas"]
 [ext_resource type="Script" path="res://interface/direcional.gd" id="direcional"]
+[ext_resource type="PackedScene" path="res://interface/video.tscn" id="video"]
 [ext_resource type="Texture2D" path="res://interface/icones/emblema.svg" id="emblema"]
 [ext_resource type="Texture2D" path="res://interface/icones/colisoes.svg" id="colisoes"]
 [ext_resource type="Texture2D" path="res://interface/icones/reiniciar.svg" id="reiniciar"]
@@ -19,24 +20,19 @@ process_mode = 3
 script = ExtResource("painel")
 
 [node name="Quadro" type="Control" parent="."]
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -836.0
-offset_top = -544.0
-offset_right = 836.0
-offset_bottom = 544.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("tema")
 
 [node name="Topo" type="PanelContainer" parent="Quadro"]
+visible = false
 theme_type_variation = &"BarraSuperior"
-layout_mode = 0
-offset_right = 1672.0
+layout_mode = 1
+anchor_right = 1.0
 offset_bottom = 84.0
 
 [node name="Linha" type="HBoxContainer" parent="Quadro/Topo"]
@@ -160,11 +156,13 @@ icon = ExtResource("pausa")
 icon_alignment = 1
 
 [node name="Rodape" type="PanelContainer" parent="Quadro"]
+visible = false
 theme_type_variation = &"BarraInferior"
-layout_mode = 0
-offset_top = 1025.0
-offset_right = 1672.0
-offset_bottom = 1088.0
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -63.0
 
 [node name="Linha" type="HBoxContainer" parent="Quadro/Rodape"]
 layout_mode = 2
@@ -236,10 +234,12 @@ text = "01 / 24"
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
+anchor_top = 1.0
+anchor_bottom = 1.0
 offset_left = 74.0
-offset_top = 683.0
+offset_top = -405.0
 offset_right = 354.0
-offset_bottom = 963.0
+offset_bottom = -125.0
 mouse_filter = 2
 script = ExtResource("direcional")
 
@@ -360,6 +360,13 @@ custom_minimum_size = Vector2(340, 62)
 mouse_default_cursor_shape = 2
 text = "Atalhos das habilidades"
 
+[node name="Video" type="Button" parent="Pausa/Centro/Menu/Itens"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(340, 62)
+mouse_default_cursor_shape = 2
+text = "Tela e resolução"
+
 [node name="Continuar" type="Button" parent="Pausa/Centro/Menu/Itens"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -389,6 +396,10 @@ visible = false
 layout_mode = 2
 theme_type_variation = &"Cartao"
 script = ExtResource("teclas")
+
+[node name="VideoMenu" parent="Pausa/Centro" instance=ExtResource("video")]
+unique_name_in_owner = true
+visible = false
 
 [node name="Lista" type="VBoxContainer" parent="Pausa/Centro/Teclas"]
 layout_mode = 2

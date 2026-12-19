@@ -98,7 +98,7 @@ func _pose(j: Besouro, estado: Dictionary) -> void:
 		estado.aviso.text = "Levantando  ·  %.1f s"%(AJUDA-estado.ajuda)
 	else:
 		pose.modulate = Color.WHITE
-		estado.aviso.text = "[%s] Ajudar  ·  %d s"%[exp.lab.painel.get_node("%Teclas").nome("interagir"),ceili(ESPERA-estado.tempo)]
+		estado.aviso.text = "[%s] Ajudar  ·  %d s"%[exp.lab.painel.get_node("%Teclas").nome_atalho("interagir"),ceili(ESPERA-estado.tempo)]
 	estado.aviso.visible = estado.tempo>=.85 and not estado.morto
 	if estado.morto:
 		pose.modulate = Color("81718eaa")
@@ -167,6 +167,8 @@ func atualizar(delta: float) -> bool:
 		return false
 	atraso += delta
 	if atraso>=1.1 and not tela.visible:
+		for placa in exp.equipe.get_children():
+			placa.jogador.feira.perder_poco_expedicao()
 		exp.hud.hide()
 		exp.lab.painel.hide()
 		exp.lab.painel.set_process_input(false)

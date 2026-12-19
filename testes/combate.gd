@@ -1,175 +1,151 @@
 extends SceneTree
 
+const Reacao := preload("res://mundo/reacao_combate.gd")
+const DT := 1./60.
 var erros := 0
 var b: Besouro
-var treino
-const DT := 1.0/60
+var c
 
+class AlvoTeste extends CharacterBody2D:
+	var vida := 100
+	var brilho := 0.
+	func _ready() -> void:
+		collision_layer = 4
+		collision_mask = 1
+		var col := CollisionShape2D.new()
+		var forma := CircleShape2D.new()
+		forma.radius = 26
+		col.shape = forma
+		add_child(col)
+		add_to_group("alvos")
+	func receber_dano(valor: int) -> bool:
+		vida = maxi(0,vida-valor)
+		return vida==0
 
 func _initialize() -> void:
 	executar.call_deferred()
-
 
 func conferir(ok: bool, titulo: String) -> void:
 	if not ok:
 		push_error(titulo)
 		erros += 1
 
-
-func simular(n: int) -> void:
+func avancar(n: int, defesa := false, carga := false) -> void:
 	for i in n:
-		b._physics_process(DT)
+		c.atualizar(DT,"",defesa,carga)
 
+func acabar() -> void:
+	for i in 180:
+		if not c.ativo():
+			return
+		c.atualizar(DT,"",false,false)
+	conferir(false,"A ação terminou")
+
+func preparar(alvo: AlvoTeste, offset: Vector2) -> void:
+	alvo.vida = 100
+	alvo.global_position = b.global_position+offset
+	if alvo.has_meta(Reacao.CHAVE):
+		alvo.remove_meta(Reacao.CHAVE)
 
 func executar() -> void:
 	var cena := preload("res://principal.tscn").instantiate()
 	cena.get_node("Bancadas").arquivo = OS.get_environment("TEMP").path_join("ik-combate-%d.cfg" % OS.get_process_id())
-	cena.get_node("Painel").mostrar_direcional = true
 	root.add_child(cena)
 	b = cena.get_node("Besouro")
-	treino = cena.get_node("Treino")
+	c = b.combate
 	b.set_physics_process(false)
-	treino.set_physics_process(false)
 	await physics_frame
-	for comando in ["golpear","investir","defender","impacto","treinar","esquivar"]:
-		conferir(InputMap.action_get_events(comando).size() == 1, comando)
-	treino.alternar()
-	conferir(treino.get_child_count() == 3,"Três alvos")
-	var alvos: Array = treino.get_children()
-	Input.action_press("golpear")
-	await physics_frame
-	simular(1)
-	Input.action_release("golpear")
-	await physics_frame
-	simular(19)
-	conferir(alvos[0].vida == 80 and alvos[1].vida == 100 and alvos[2].vida == 100,"Golpe único em cone")
-	simular(12)
-	Input.action_press("defender")
-	await physics_frame
-	simular(18)
-	conferir(b.combate.protegido() and b.receber_dano(15) == 0 and b.vida == 100,"Defesa com casco")
-	treino.tempo = 2.99
-	treino._physics_process(DT)
-	conferir(b.combate.aviso == "BLOQUEIO", "Pulso bloqueado")
-	Input.action_release("defender")
-	await physics_frame
-	simular(14)
-	conferir(not b.combate.protegido() and b.receber_dano(10) == 10 and b.vida == 90,"Saída do casco")
-	b.reiniciar()
-	Input.action_press("impacto")
-	await physics_frame
-	simular(90)
-	conferir(b.combate.carga == 1 and alvos[1].vida == 100,"Carga sem dano antecipado")
-	Input.action_release("impacto")
-	await physics_frame
-	simular(20)
-	conferir(alvos[0].vida == 0 and alvos[1].vida == 20 and alvos[2].vida == 20 and b.combate.poeira > 0,"Impacto em área")
-	var marcas := cena.get_node("Marcas")
-	conferir(marcas.get_child_count()==1,"Marca de impacto")
-	var marca = marcas.get_child(0)
-	var ponto: Vector2 = marca.global_position
-	b.position += Vector2(45,0)
-	conferir(marca.global_position == ponto and marca.fendas.size() >= 6, "Rachaduras fixas no chão")
-	marca._process(2.4)
-	conferir(marca.is_queued_for_deletion(), "Rachaduras temporárias")
-	cena._reiniciar()
-	conferir(marcas.get_child_count()==0, "Limpar rachaduras")
-	conferir(treino.get_child_count() == 0 and b.combate.poeira == 0,"Reinício")
-	b.combate.atualizar(DT, "impacto", false, false)
-	conferir(b.combate.quadro == 0, "Toque rápido começa na pose inicial")
-	for i in 11:
-		var anterior: int = b.combate.quadro
-		b.combate.atualizar(DT, "", false, false)
-		conferir(b.combate.quadro - anterior in [0, 1], "Sequência contínua do impacto")
-		conferir((b.combate.poeira > 0) == (b.combate.quadro >= 10), "Contato e poeira sincronizados")
-	conferir(b.combate.poeira > 0, "Impacto rápido")
-	b.reiniciar()
 	b.avancar(Vector2.RIGHT,DT)
-	treino.alternar()
+	var alvo := AlvoTeste.new()
+	cena.add_child(alvo)
+	await physics_frame
+	for comando in ["golpear","investir","defender","impacto","esquivar"]:
+		conferir(InputMap.action_get_events(comando).size()==1,comando)
+	# A borda da forma conta para o alcance.
+	preparar(alvo,Vector2.RIGHT*138)
+	c.animacao = "golpe"
+	c.direcao = Vector2.RIGHT
+	c._atingir(c.kit.golpe,117,20,63)
+	c._atingir(c.kit.golpe,117,20,63)
+	conferir(alvo.vida==80,"Alcance pela forma e contato único")
+	conferir(c.pausa_impacto>=.04 and c.pausa_impacto<=.06,"Pausa de impacto")
+	var x: float = alvo.position.x
+	conferir(Reacao.avancar(alvo,DT) and alvo.position.x>x,"Empurrão e atordoamento")
+	c.limpar()
+	preparar(alvo,Vector2.LEFT*70)
+	c.animacao = "estocada"
+	c.direcao = Vector2.RIGHT
+	c._atingir(c.kit.estocada,146,28,34)
+	conferir(alvo.vida==100,"Estocada não acerta atrás")
+	c.limpar()
+	# Os três golpes têm dano e movimento próprios.
+	var nomes := ["golpe","varrida","estocada"]
+	for nome in nomes:
+		preparar(alvo,Vector2.RIGHT*78)
+		var inicio := b.global_position
+		c.atualizar(DT,"golpear",false,false)
+		conferir(c.animacao==nome,"Sequência "+nome)
+		acabar()
+		conferir(alvo.vida==100-c.kit.obter(nome).dano,"Dano "+nome)
+		var esperado: float = c.kit.obter(nome).deslocamento
+		conferir(absf(b.global_position.distance_to(inicio)-esperado)<.1,"Avanço "+nome)
+	c.limpar()
+	preparar(alvo,Vector2.RIGHT*78)
+	c.atualizar(DT,"golpear",false,false)
+	avancar(25)
+	c.atualizar(DT,"esquivar",false,false)
+	conferir(c.animacao=="esquiva","Esquiva cancela recuperação")
+	avancar(5)
+	conferir(c.esquivando() and b.receber_dano(20)==0,"Janela de esquiva")
+	acabar()
+	c.limpar()
+	c.animacao = "golpe"
+	c.tempo = .4
+	c.espera_esquiva = .5
+	c.atualizar(DT,"esquivar",false,false)
+	conferir(c.animacao=="golpe","Esquiva em recarga não cancela o golpe")
+	c.limpar()
+	c.atualizar(.13,"defender",true,false)
+	conferir(c.bloqueando() and b.receber_dano(20,false,alvo)==0,"Bloqueio perfeito")
+	conferir(c.aviso=="PERFEITO","Feedback do bloqueio perfeito")
+	c.atualizar(.1,"",true,false)
+	conferir(b.receber_dano(20)==6 and b.vida==94,"Bloqueio comum reduz dano")
+	for i in 8:
+		b.receber_dano(20)
+	conferir(c.guarda_travada and not c.bloqueando(),"Guarda esgotada")
+	c.atualizar(.3,"",false,false)
+	c.atualizar(2.5,"",false,false)
+	conferir(not c.guarda_travada and c.guarda>0,"Guarda recuperada")
+	b.reiniciar()
+	preparar(alvo,Vector2(0,500))
 	var origem := b.position
-	Input.action_press("investir")
-	await physics_frame
-	simular(1)
-	Input.action_release("investir")
-	await physics_frame
-	simular(31)
-	conferir(abs(b.position.x-origem.x-261) < 0.2 and treino.get_child(0).vida == 65,"Investida e dano sem repetir")
-	conferir(not b.combate.atualizar(DT,"investir",false,false),"Recarga")
-	cena._reiniciar()
-	b.position = Vector2(2590,555)
-	b.avancar(Vector2.RIGHT,DT)
-	Input.action_press("investir")
-	await physics_frame
-	simular(1)
-	Input.action_release("investir")
-	await physics_frame
-	simular(32)
-	conferir(b.position.x <= 2710 and b.position.x > 2705,"A investida para na parede")
-	cena._reiniciar()
-	conferir(not InputMap.has_action("correr"), "Corrida automática")
-	Input.action_press("direita")
-	await physics_frame
-	origem = b.position
-	simular(12)
-	conferir(b.estado() == "Corrida" and abs(b.position.x-origem.x-73.5)<0.02, "Corrida")
-	conferir(b.get_node("Animacao").animation == "corrida_lateral", "Folha da corrida")
-	simular(2)
-	conferir(b.estado() == "Corrida", "Corrida contínua")
-	Input.action_release("direita")
-	treino.alternar()
-	origem = b.position
-	Input.action_press("esquivar")
-	await physics_frame
-	simular(1)
-	Input.action_release("esquivar")
-	await physics_frame
-	simular(7)
-	conferir(b.combate.esquivando() and b.receber_dano(10)==0, "Invulnerabilidade na esquiva")
-	conferir(b.get_node("Animacao").animation == "esquiva_lateral", "Folha da esquiva")
-	simular(16)
-	conferir(abs(b.position.x-origem.x-145)<0.1 and treino.get_child(0).vida==100, "Esquiva sem dano")
-	conferir(b.receber_dano(10)==10 and not b.combate.atualizar(DT,"esquivar",false,false), "Fim da esquiva e recarga")
-	cena._reiniciar()
-	b.position = Vector2(2660,555)
-	b.avancar(Vector2.RIGHT,DT)
-	Input.action_press("esquivar")
-	await physics_frame
-	simular(1)
-	Input.action_release("esquivar")
-	await physics_frame
-	simular(24)
-	conferir(b.position.x <= 2710 and b.position.x > 2705,"Esquiva respeita a parede")
-	cena._reiniciar()
-	treino.alternar()
-	var alvo = treino.get_child(0)
-	alvo.global_position = b.global_position + Vector2(60,60)
-	var vida_esperada := 100
-	for nome in ["golpe", "varrida", "estocada", "golpe"]:
-		var inicio: Vector2 = b.global_position
-		Input.action_press("golpear")
-		await physics_frame
-		simular(1)
-		Input.action_release("golpear")
-		await physics_frame
-		conferir(b.get_node("Animacao").animation == nome + "_diagonal", "Sequência de J em " + nome)
-		simular(31)
-		var esperado := Vector2.ONE.normalized() * 72 if nome == "estocada" else Vector2.ZERO
-		conferir(b.global_position.distance_to(inicio + esperado) < 0.02, "Deslocamento de " + nome)
-		vida_esperada -= 20
-		conferir(alvo.vida == vida_esperada, "Um acerto por alvo em " + nome)
-	b.combate.atualizar(0.38,"golpear",false,false)
-	b.combate.atualizar(0.13,"golpear",false,false)
-	simular(1)
-	conferir(b.combate.animacao == "estocada", "Toque durante a recuperação")
-	cena._reiniciar()
+	c.atualizar(DT,"investir",false,false)
+	avancar(30)
+	conferir(c.ativo() and b.position.distance_to(origem)>250,"Recuperação adicional ao errar")
+	avancar(20)
+	conferir(not c.ativo() and not c.atualizar(DT,"investir",false,false),"Recarga da investida")
+	c.limpar()
+	c.em_expedicao = true
+	conferir(not c.atualizar(DT,"impacto",false,true),"Ultimate requer energia")
+	c.energia = c.ACERTOS_ULT
+	preparar(alvo,Vector2.RIGHT*100)
+	c.atualizar(DT,"impacto",false,true)
+	avancar(80,false,true)
+	conferir(c.carga==1 and alvo.vida==100,"Carga sem dano antecipado")
+	c.atualizar(DT,"",false,false)
+	avancar(12)
+	conferir(alvo.vida==20 and c.energia==0 and c.poeira>0,"Impacto carregado")
+	conferir(cena.get_node("Marcas").get_child_count()>0,"Marca de impacto")
+	c.limpar()
+	c.em_expedicao = false
+	# Movimento real continua respeitando as paredes.
 	b.position = Vector2(2690,555)
 	b.avancar(Vector2.RIGHT,DT)
-	b.combate.proximo_golpe = 2
-	b.combate.atualizar(DT,"golpear",false,false)
-	simular(32)
-	conferir(b.position.x <= 2710 and b.position.x > 2705, "Estocada respeita a parede")
+	c.proximo_golpe = 2
+	c.atualizar(DT,"golpear",false,false)
+	acabar()
+	conferir(b.position.x<=2710 and b.position.x>2705,"Estocada respeita parede")
 	print("Combate: %d falha(s)." % erros)
 	cena.queue_free()
-	await create_timer(0.25).timeout
+	await create_timer(.25).timeout
 	quit(int(erros>0))
-

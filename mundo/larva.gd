@@ -1,9 +1,12 @@
 extends CharacterBody2D
 
+const Reacao := preload("res://mundo/reacao_combate.gd")
+
 const Gosma := preload("res://mundo/gosma.gd")
 var explosao := preload("res://mundo/respingo.gd").new()
 enum { SURGIR, RASTEJAR, CUSPIR, MORDER, REPOUSO, MORTA }
 const VIDA := 72
+const ESCALA_SPRITE := .34*1.2
 const MORDIDA := 126.
 const PASSOS := preload("res://arte/larva_rastejo.png")
 const ACOES := preload("res://arte/larva_acoes.png")
@@ -38,11 +41,11 @@ func _ready() -> void:
 	sprite.texture = ACOES
 	sprite.hframes = 4
 	sprite.vframes = 4
-	sprite.scale = Vector2.ONE*.34
+	sprite.scale = Vector2.ONE*ESCALA_SPRITE
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(sprite)
 	add_child(explosao)
-	add_to_group("alvos")
+	preload("res://mundo/consulta_alvos.gd").registrar(self)
 	_pose(0)
 
 func _pose(i: int, atlas: Texture2D = ACOES) -> void:
@@ -52,7 +55,7 @@ func _pose(i: int, atlas: Texture2D = ACOES) -> void:
 	if absf(rumo.x)>.06:
 		sprite.flip_h = rumo.x<0
 	var pe := 197 if atlas==PASSOS else 213
-	sprite.position.y = -(pe-128)*.34-altura
+	sprite.position.y = -(pe-128)*ESCALA_SPRITE-altura
 
 func _sequencia(quadros: Array, fracao: float, atlas: Texture2D = ACOES) -> void:
 	_pose(quadros[clampi(int(fracao*quadros.size()),0,quadros.size()-1)],atlas)
@@ -86,8 +89,7 @@ func receber_dano(valor: int) -> bool:
 	return false
 
 func _livre() -> bool:
-	var raio := PhysicsRayQueryParameters2D.create(global_position,jogador.global_position,1)
-	return get_world_2d().direct_space_state.intersect_ray(raio).is_empty()
+	return Reacao.caminho_livre(jogador,global_position)
 
 func _cuspir() -> void:
 	var gota := Gosma.new()
@@ -99,6 +101,10 @@ func _cuspir() -> void:
 	jogador.combate.som.emit("bolha")
 
 func _physics_process(delta: float) -> void:
+	if Reacao.avancar(self,delta):
+		z_index = roundi(position.y/10)
+		queue_redraw()
+		return
 	var antes := t
 	t += delta
 	brilho = maxf(0.,brilho-delta)
@@ -143,8 +149,10 @@ func _physics_process(delta: float) -> void:
 				_pose(15)
 			if antes<.4 and t>=.4:
 				jogador.combate.som.emit("golpe")
-				if alvo.length()<=MORDIDA and alvo.dot(rumo)>=0 and _livre():
-					jogador.receber_dano(14)
+				var ponto_na_forma := Reacao.ponto_na_forma(jogador,global_position)
+				var vetor_contato := ponto_na_forma-global_position
+				if vetor_contato.length()<=MORDIDA and vetor_contato.dot(rumo)>=0 and Reacao.caminho_livre(jogador,global_position):
+					jogador.receber_dano(14,false,self)
 			if t>=.65:
 				mudar(REPOUSO)
 		REPOUSO:

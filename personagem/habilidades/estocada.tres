@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="HabilidadeCombate" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://personagem/habilidade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+resource_name = "estocada"
+id = &"estocada"
+dano = 28
+alcance = 146.0
+meia_abertura = 34.0
+duracao = 0.58
+contato_inicio = 0.14
+contato_fim = 0.29
+deslocamento = 72.0
+movimento_inicio = 0.14
+movimento_fim = 0.28
+cancelar_desde = 0.4
+empurrao = 78.0
+atordoamento = 0.18

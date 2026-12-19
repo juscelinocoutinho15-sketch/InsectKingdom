@@ -1,9 +1,10 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://mundo/terrario.gd" id="terrario"]
 
 [ext_resource type="Script" path="res://mundo/petshop.gd" id="petshop"]
 [ext_resource type="Texture2D" path="res://arte/terrario_livre.png" id="1_mapa"]
+[ext_resource type="Texture2D" path="res://arte/terrario_livre_2x.png" id="mapa_detalhado"]
 
 [ext_resource type="Script" path="res://mundo/profundidade.gd" id="2_profundidade"]
 [ext_resource type="Script" path="res://mundo/ambiente.gd" id="3_ambiente"]
@@ -31,13 +32,14 @@ resource_local_to_scene = true
 shader = ExtResource("ala")
 shader_parameter/mural = ExtResource("mural")
 shader_parameter/oeste = ExtResource("oeste")
-
+shader_parameter/fundo_detalhado = ExtResource("mapa_detalhado")
 
 [node name="Laboratorio" type="Node2D"]
 
 
 [node name="Mapa" type="Sprite2D" parent="."]
 material = SubResource("leste")
+texture_filter = 4
 z_index = -4
 position = Vector2(0, 84)
 texture = ExtResource("1_mapa")

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="HabilidadeCombate" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://personagem/habilidade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+resource_name = "casco"
+id = &"casco"
+dano = 0
+duracao = 0.24
+contato_inicio = 0.12
+contato_fim = 0.24
+janela_perfeita = 0.08
+custo_guarda = 18.0
+guarda_max = 100.0
+recuperacao_guarda = 22.0
+reducao_bloqueio = 0.7

@@ -1,101 +1,53 @@
 extends CanvasLayer
 
-var retrato := Sprite2D.new()
+@onready var retrato: Sprite2D = $Fundo/Palco/Retrato
+@onready var luz: Sprite2D = $Fundo/Palco/Luz
+@onready var produtos: Control = $Fundo/Palco/Produtos
+@onready var comprar: Button = $Fundo/Palco/Comprar
+@onready var proxima: Button = $Fundo/Palco/Proxima
+@onready var anterior: Button = $Fundo/Palco/Anterior
+@onready var fala: Label = $Fundo/Palco/Fala
+@onready var saldo: Label = $Fundo/Palco/Saldo
+@onready var relogio: Label = $Fundo/Palco/Relogio
+@onready var nome_item: Label = $Fundo/Palco/NomeItem
+@onready var descricao: Label = $Fundo/Palco/Descricao
+@onready var rodape: Label = $Fundo/Palco/Rodape
 var tempo := 0.
-var fundo := ColorRect.new()
-var janela := Control.new()
-var fala: Label
-var saldo: Label
 var seiva_exibida := -1
-var luz := Sprite2D.new()
 var feira
-var produtos := Control.new()
-var relogio: Label
-var nome_item: Label
-var descricao: Label
-var comprar := Button.new()
 var selecionado := 0
 var segundo := 0
 var saudacao := ""
 const TONS := ["93ebbd","86caff","e5a1ff","ffcd56"]
 var pagina := 0
-var proxima := Button.new()
-var anterior := Button.new()
-var rodape: Label
 
 func _ready() -> void:
 	hide()
-	layer = 8
 	process_mode = Node.PROCESS_MODE_WHEN_PAUSED
-	fundo.color = Color("12091dbf")
-	fundo.theme = preload("res://interface/tema.tres")
-	add_child(fundo)
-	fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	fundo.add_child(janela)
-	janela.size = Vector2(1672,1088)
-	janela.set_anchors_and_offsets_preset(Control.PRESET_CENTER,Control.PRESET_MODE_KEEP_SIZE)
-	var aura := Sprite2D.new()
+	var palco := $Fundo/Palco
+	var aura: Sprite2D = palco.get_node("Aura")
 	aura.texture = get_parent().exp.brilhos.halo
-	aura.position = Vector2(390,475)
 	aura.scale = Vector2(1150,1240)/aura.texture.get_size()
-	aura.modulate = Color("f99643aa")
-	janela.add_child(aura)
-	retrato.texture = preload("res://arte/gorgulho_gestos.png")
-	retrato.region_enabled = true
-	retrato.region_filter_clip_enabled = true
 	retrato.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	retrato.centered = false
-	retrato.scale = Vector2.ONE*2.78
-	janela.add_child(retrato)
-	var balcao := Sprite2D.new()
-	balcao.texture = preload("res://arte/gorgulho.png")
-	balcao.region_enabled = true
-	balcao.region_rect = Rect2(0,0,780,676)
-	balcao.centered = false
-	balcao.position = Vector2(-48,543)
-	balcao.scale = Vector2.ONE*.92
-	janela.add_child(balcao)
+	var balcao: Sprite2D = palco.get_node("Balcao")
 	luz.texture = aura.texture
 	luz.position = balcao.position+Vector2(138,270)*balcao.scale
 	luz.scale = Vector2.ONE*265./luz.texture.get_width()
-	janela.add_child(luz)
-	var vitrine := Control.new()
-	vitrine.size = janela.size
-	janela.add_child(vitrine)
+	var vitrine: Control = palco.get_node("Vitrine")
 	vitrine.draw.connect(_decorar.bind(vitrine))
-	_texto("Mercadorias",820,90,440,44,"fff0b8")
-	var gota := Sprite2D.new()
-	gota.texture = preload("res://interface/icones/seiva.svg")
-	gota.position = Vector2(1346,121)
-	gota.scale = Vector2.ONE*.59
-	janela.add_child(gota)
-	_texto("SEIVA",1385,83,144,22,"ffcf71")
-	saldo = _texto("0",1385,109,144,34,"fff3ba")
-	_texto("Gorgulho",94,788,301,35,"ffe1a1")
-	fala = _texto("Chegue mais perto! Vamos ver o que trouxe na mochila...",124,886,1020,30,"442034")
-	fala.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for dados in [
+		["Mercadorias",44,"fff0b8"],["Seiva",22,"ffcf71"],["Saldo",34,"fff3ba"],
+		["Gorgulho",35,"ffe1a1"],["Fala",30,"442034"],["Relogio",23,"f6c987"],
+		["NomeItem",32,"fff0b8"],["Descricao",24,"ffead7"],["Rodape",21,"edb78d"]
+	]:
+		_legendar(palco.get_node(dados[0]),dados[1],dados[2])
 	saudacao = fala.text
-	relogio = _texto("",810,187,728,23,"f6c987")
-	janela.add_child(produtos)
-	nome_item = _texto("",800,450,746,32,"fff0b8")
-	descricao = _texto("",808,507,732,24,"ffead7")
-	comprar.position = Vector2(950,579)
-	comprar.size = Vector2(448,66)
 	comprar.pressed.connect(_comprar)
 	comprar.add_theme_color_override("font_color",Color("ffdc87"))
 	comprar.add_theme_color_override("font_disabled_color",Color("ddbbad"))
-	janela.add_child(comprar)
-	rodape = _texto("",810,668,728,21,"edb78d")
 	for botao in [anterior,proxima]:
-		botao.text = "‹" if botao==anterior else "›"
-		botao.position = Vector2(828 if botao==anterior else 1448,579)
-		botao.size = Vector2(72,66)
 		botao.pressed.connect(_paginar.bind(-1 if botao==anterior else 1))
-		janela.add_child(botao)
-	var voltar := Button.new()
-	voltar.text = "Voltar à feira    ·    Esc"
-	voltar.position = Vector2(1180,873)
-	voltar.size = Vector2(348,76)
+	var voltar: Button = palco.get_node("Voltar")
 	for estado in ["normal","hover","pressed","focus"]:
 		var estilo := StyleBoxFlat.new()
 		estilo.bg_color = Color("55213b" if estado=="normal" else "842c44")
@@ -105,20 +57,12 @@ func _ready() -> void:
 		voltar.add_theme_stylebox_override(estado,estilo)
 	voltar.add_theme_color_override("font_color",Color("ffe7af"))
 	voltar.pressed.connect(fechar)
-	janela.add_child(voltar)
 
-func _texto(valor: String, x: int, y: int, largura: int, fonte: int, cor: String) -> Label:
-	var label := Label.new()
-	label.text = valor
+func _legendar(label: Label, fonte: int, cor: String) -> void:
 	if fonte>30:
 		label.theme_type_variation = &"Titulo"
 	label.add_theme_color_override("font_color",Color(cor))
 	label.add_theme_font_size_override("font_size",fonte)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.position = Vector2(x,y)
-	label.size.x = largura
-	janela.add_child(label)
-	return label
 
 func _caixa(t: Control, area: Rect2, cor: String, borda: String, raio: int, largura := 2) -> void:
 	var estilo := StyleBoxFlat.new()
@@ -176,7 +120,8 @@ func abrir(indice := 0) -> void:
 	if not get_parent().pode_comprar(indice):
 		return
 	feira = get_parent().exp.equipe.get_child(indice).jogador.feira
-	feira.renovar(int(Time.get_unix_time_from_system()))
+	if not get_parent().exp.visitante:
+		feira.renovar(int(Time.get_unix_time_from_system()))
 	segundo = 0
 	selecionado = 0
 	fala.text = saudacao
@@ -185,15 +130,19 @@ func abrir(indice := 0) -> void:
 	_animar()
 	get_parent().placa.hide()
 	get_parent().exp.lab.painel.set_process_input(false)
-	get_tree().paused = true
+	get_parent().exp.lab.painel.bloquear_mundo("mercador",true)
 	show()
 
 func fechar() -> void:
 	hide()
-	get_tree().paused = false
+	get_parent().exp.lab.painel.bloquear_mundo("mercador",false)
 	get_parent().exp.lab.painel.set_process_input(true)
 
 func _input(evento: InputEvent) -> void:
+	if visible and evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode==KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		fechar()
+		return
 	if visible and OS.is_debug_build() and evento is InputEventKey and evento.keycode==KEY_L and evento.pressed and not evento.echo:
 		get_viewport().set_input_as_handled()
 		feira.prazo = 0
@@ -214,7 +163,7 @@ func _animar() -> void:
 	var agora := int(Time.get_unix_time_from_system())
 	if agora!=segundo:
 		segundo = agora
-		if feira.renovar(agora):
+		if not get_parent().exp.visitante and feira.renovar(agora):
 			selecionado = 0
 			_listar()
 		var t: int = feira.prazo-agora
@@ -248,6 +197,14 @@ func _listar() -> void:
 	if selecionado==0:
 		pagina = 0
 	var paginas := ceili(disponiveis.size()/5.)
+	if disponiveis.is_empty():
+		pagina = 0
+		selecionado = -1
+		anterior.hide()
+		proxima.hide()
+		rodape.text = "Estoque esgotado"
+		_detalhes()
+		return
 	pagina = clampi(pagina,0,paginas-1)
 	anterior.visible = pagina>0
 	proxima.visible = pagina+1<paginas
@@ -300,6 +257,12 @@ func _selecionar(id: int) -> void:
 	_detalhes()
 
 func _detalhes() -> void:
+	if selecionado<0 or selecionado>=feira.NOMES.size():
+		nome_item.text = "Sem mercadorias"
+		descricao.text = "O mercador não tem itens disponíveis agora."
+		comprar.disabled = true
+		comprar.text = "Estoque esgotado"
+		return
 	for botao in produtos.get_children():
 		var ativo: bool = botao.get_meta("id")==selecionado
 		for estado in ["normal","hover","pressed","focus"]:
@@ -316,6 +279,11 @@ func _detalhes() -> void:
 	comprar.text = "%s  ·  %d seivas"%[erro if erro else "Comprar 1",feira.PRECO[selecionado]]
 
 func _comprar() -> void:
+	if get_parent().exp.visitante:
+		if feira.comprar(selecionado):
+			comprar.disabled = true
+			comprar.text = "Confirmando compra…"
+		return
 	if feira.comprar(selecionado):
 		get_parent().exp.som.tocar("item_compra")
 		fala.text = "Seu ovo já está na clínica!" if selecionado==4 else "Guardei no espaço %d. Boa viagem!"%(1+feira.espaco(selecionado))
@@ -324,6 +292,18 @@ func _comprar() -> void:
 		pulso.tween_property(saldo,"modulate",Color.WHITE,.6)
 	else:
 		selecionado = 0
+	segundo = 0
+	_listar()
+	_animar()
+
+func resultado_compra(ok: bool,item_id: int) -> void:
+	if not visible:
+		return
+	if ok:
+		get_parent().exp.som.tocar("item_compra")
+		fala.text = "Seu ovo já está na clínica!" if item_id==4 else "Compra confirmada pelo anfitrião."
+	else:
+		fala.text = "O anfitrião recusou: confira o saldo, estoque e espaços."
 	segundo = 0
 	_listar()
 	_animar()

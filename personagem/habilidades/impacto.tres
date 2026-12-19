@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="HabilidadeCombate" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://personagem/habilidade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+resource_name = "impacto"
+id = &"impacto"
+dano = 20
+dano_max = 80
+alcance = 100.0
+alcance_max = 225.0
+meia_abertura = 180.0
+duracao = 0.5
+contato_inicio = 0.17
+contato_fim = 0.17
+carga_max = 1.2
+empurrao = 100.0
+atordoamento = 0.24

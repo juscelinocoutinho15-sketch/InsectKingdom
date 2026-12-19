@@ -2,9 +2,9 @@ extends RefCounted
 
 const NOMES := ["Verde","Marrom","Vermelho","Amarelo","Branco","Laranja","Roxo","Azul","Rosa","Preto"]
 const HUMORES := ["Feliz","Indiferente","Caipira","Esnobe","Medroso","Comilão"]
-const CORES := ["77e42d","aa6639","ff414d","ffdb12","fffbed","ff8916","a261e0","41c1ff","ff94d0","484451"]
+const CORES := ["83cd52","996b4d","e5656d","e5cd45","e5e2d9","e59648","9f74c9","65bbe5","e59cc5","434049"]
 const REPOUSO := preload("res://arte/slimes.png")
-const SALTO := preload("res://arte/slimes_salto.png")
+const SALTO := preload("res://arte/slimes_salto_padded.png")
 const GESTOS := preload("res://arte/slimes_gestos.png")
 const OVO := preload("res://arte/pets.png")
 const Acessorios := preload("res://mundo/acessorios.gd")
@@ -49,7 +49,7 @@ func carregar(cfg: ConfigFile) -> void:
 				visuais.append(1 if id in antigos_gatos else 0)
 		return
 	# Converte apenas a coleção antiga. Preserva os dados originais em [pets].
-	var anteriores: Array = cfg.get_value("pets","tipos",[0,1])
+	var anteriores: Array = cfg.get_value("pets","tipos",[])
 	for tipo in anteriores:
 		cores.append([0,2,6][tipo])
 		humores.append(randi_range(0,5))
@@ -87,11 +87,6 @@ func equipar(id: int) -> bool:
 		return false
 	return true
 
-func recompensa() -> int:
-	var cor := randi_range(0,NOMES.size()-1)
-	estoque.append(cor)
-	return cor
-
 func incubar(slot: int, cor: int) -> bool:
 	if slot not in [0,1,2,3] or slots[slot]!=-1 or cor not in estoque:
 		return false
@@ -125,6 +120,8 @@ func textura(humor: int, salto := false) -> AtlasTexture:
 	var recorte := AtlasTexture.new()
 	recorte.atlas = OVO if humor<0 else (SALTO if salto else REPOUSO)
 	recorte.region = Rect2(0,512,512,512) if humor<0 else Rect2(512*(humor%3),512*(humor/3),512,512)
+	if salto and humor>=0:
+		recorte.region.position = Vector2(516*(humor%3)+2,516*(humor/3)+2)
 	recorte.filter_clip = true
 	return recorte
 

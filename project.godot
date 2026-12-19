@@ -17,16 +17,18 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 config/name="Insect Kingdom"
 config/description="Laboratório de Insetos"
 run/main_scene="res://principal.tscn"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="InsectKingdomCoop"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://arte/icone.svg"
 
 [display]
 
-window/size/viewport_width=1672
-window/size/viewport_height=1088
-window/size/window_width_override=1045
-window/size/window_height_override=680
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/mode=3
 window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 window/handheld/orientation=4
 
 [input]
