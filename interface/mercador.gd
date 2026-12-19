@@ -18,6 +18,7 @@ var feira
 var selecionado := 0
 var segundo := 0
 var saudacao := ""
+var pedido_pendente := false
 const TONS := ["93ebbd","86caff","e5a1ff","ffcd56"]
 var pagina := 0
 
@@ -123,6 +124,7 @@ func abrir(indice := 0) -> void:
 	if not get_parent().exp.visitante:
 		feira.renovar(int(Time.get_unix_time_from_system()))
 	segundo = 0
+	pedido_pendente = false
 	selecionado = 0
 	fala.text = saudacao
 	_listar()
@@ -280,9 +282,13 @@ func _detalhes() -> void:
 
 func _comprar() -> void:
 	if get_parent().exp.visitante:
+		if pedido_pendente:
+			return
 		if feira.comprar(selecionado):
+			pedido_pendente = true
 			comprar.disabled = true
 			comprar.text = "Confirmando compra…"
+			get_tree().create_timer(4.0,true,false,true).timeout.connect(_compra_sem_resposta)
 		return
 	if feira.comprar(selecionado):
 		get_parent().exp.som.tocar("item_compra")
@@ -299,6 +305,7 @@ func _comprar() -> void:
 func resultado_compra(ok: bool,item_id: int) -> void:
 	if not visible:
 		return
+	pedido_pendente = false
 	if ok:
 		get_parent().exp.som.tocar("item_compra")
 		fala.text = "Seu ovo já está na clínica!" if item_id==4 else "Compra confirmada pelo anfitrião."
@@ -307,3 +314,10 @@ func resultado_compra(ok: bool,item_id: int) -> void:
 	segundo = 0
 	_listar()
 	_animar()
+
+func _compra_sem_resposta() -> void:
+	if not visible or not pedido_pendente:
+		return
+	pedido_pendente = false
+	fala.text = "O anfitrião não respondeu. Tente de novo."
+	_listar()

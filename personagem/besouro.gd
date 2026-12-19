@@ -28,13 +28,18 @@ const NOMES := ["Leste", "Sudeste", "Sul", "Sudoeste", "Oeste", "Noroeste", "Nor
 const VISTAS := ["lateral", "diagonal", "frente", "diagonal", "lateral", "costas_diagonal", "costas", "costas_diagonal"]
 const INVERTIDAS := [Rumo.SUDOESTE, Rumo.OESTE, Rumo.NOROESTE]
 const RAIOS_SOMBRA := [32.31, 34.63, 38.46, 34.63, 32.31, 34.89, 35.65, 34.89]
+const QUADROS_BASE := preload("res://personagem/animacoes.tres")
+const QUADROS_NOVO := preload("res://personagem/novo/quadros.gd")
 
 const INTERVALO_CHIFRE := 6.0
-const CICLO_CORRIDA := 0.8
+const CICLO_CORRIDA := 1.33
 const VELOCIDADE_BASE := 367.5
 const QUADROS_CORRIDA := 16
 const CICLO_REPOUSO := 2.0
+const CICLO_REPOUSO_NOVO := 8.0
 const DURACAO_CHIFRE := 1.4
+const DURACAO_GESTO_VARIANTE := 2.8
+const DURACAO_GESTO_MAXIMA := 2.8
 const QUADROS_REPOUSO := 32
 const QUADROS_CHIFRE := 24
 const APOIO := 0.14
@@ -48,6 +53,7 @@ var _tempo_repouso := 0.0
 var _tempo_apoio := 0.0
 var _origem_apoio := 0
 var _destino_apoio := 0
+var _gesto_repouso := 0
 
 
 @onready var _origem := position
@@ -68,6 +74,8 @@ var tempo_atordoado := 0.0
 var impulso_impacto := Vector2.ZERO
 var brilho_impacto := 0.0
 var nivel := 1
+var personagem_id := 0
+var _quadros_personagem: SpriteFrames
 const ESPACOS_RAPIDOS := 2
 var itens_rapidos: Array[Dictionary] = [{},{}]
 var feira := preload("res://mundo/feira.gd").new()
@@ -87,6 +95,33 @@ func equipar_item(espaco: int, id: StringName, icone: Texture2D, quantidade := 1
 func retirar_item(espaco: int) -> void:
 	if espaco>=0 and espaco<ESPACOS_RAPIDOS:
 		itens_rapidos[espaco] = {}
+
+
+func definir_personagem(id: int) -> void:
+	personagem_id = clampi(id,0,1)
+	if not is_node_ready():
+		return
+	if personagem_id == 0:
+		_sprite.sprite_frames = QUADROS_BASE
+	else:
+		if _quadros_personagem == null:
+			_quadros_personagem = _combinar_quadros()
+		_sprite.sprite_frames = _quadros_personagem
+	_atualizar_sprite()
+
+
+func _combinar_quadros() -> SpriteFrames:
+	var resultado := SpriteFrames.new()
+	for origem in [QUADROS_BASE,QUADROS_NOVO.criar()]:
+		for nome in origem.get_animation_names():
+			if resultado.has_animation(nome):
+				resultado.remove_animation(nome)
+			resultado.add_animation(nome)
+			resultado.set_animation_speed(nome,origem.get_animation_speed(nome))
+			resultado.set_animation_loop(nome,origem.get_animation_loop(nome))
+			for quadro in origem.get_frame_count(nome):
+				resultado.add_frame(nome,origem.get_frame_texture(nome,quadro),origem.get_frame_duration(nome,quadro))
+	return resultado
 
 
 func receber_dano(valor: int, simulado := false, origem: Node2D = null) -> int:
@@ -124,6 +159,9 @@ func reagir_ao_impacto(origem: Node2D = null, atordoar := true) -> void:
 
 
 func _ready() -> void:
+	var tipo_inicial := personagem_id
+	personagem_id = 0
+	definir_personagem(tipo_inicial)
 	reiniciar()
 
 
@@ -146,6 +184,7 @@ func reiniciar() -> void:
 	_tempo_passo = 0.0
 	_tempo_repouso = 0.0
 	_tempo_apoio = 0.0
+	_gesto_repouso = 0
 	_atualizar_sprite()
 	_sprite.modulate = Color.WHITE
 	queue_redraw()
@@ -199,9 +238,25 @@ func _physics_process(delta: float) -> void:
 		_tempo_passo = 0
 		_fracao = Vector2.ZERO
 		_quadro = combate.quadro
-		_sprite.animation = combate.animacao + "_" + VISTAS[_rumo]
-		_sprite.frame = _quadro
-		_sprite.flip_h = _rumo in INVERTIDAS
+		if personagem_id==1:
+			if combate.animacao.is_empty():
+				_acao = Acao.REPOUSO
+				_quadro = 0
+				_atualizar_sprite()
+			else:
+				var animacao_nova: StringName = &"repouso_gesto_1" if combate.animacao in ["golpe","varrida","estocada","investida","esquiva"] else &"repouso_gesto_2"
+				_sprite.animation = animacao_nova
+				var total_novo := _sprite.sprite_frames.get_frame_count(animacao_nova)
+				var definicao = combate.kit.obter(combate.animacao)
+				var duracao_nova := maxf(.01,definicao.duracao) if definicao else 1.0
+				var progresso := clampf(combate.tempo/duracao_nova,0.0,1.0)
+				_sprite.frame = mini(total_novo-1,floori(progresso*total_novo))
+				_sprite.flip_h = false
+				_ajustar_sprite(animacao_nova)
+		else:
+			_sprite.animation = combate.animacao + "_" + VISTAS[_rumo]
+			_sprite.frame = _quadro
+			_sprite.flip_h = _rumo in INVERTIDAS
 	else:
 		avancar(entrada, delta)
 
@@ -290,23 +345,67 @@ func _descansar(delta: float) -> void:
 			_tempo_passo = float(_quadro) / QUADROS_CORRIDA
 			return
 	_tempo_passo = 0.0
-	_tempo_repouso = fmod(_tempo_repouso + delta, INTERVALO_CHIFRE + DURACAO_CHIFRE)
+	_tempo_repouso = fmod(_tempo_repouso + delta, INTERVALO_CHIFRE + DURACAO_GESTO_MAXIMA)
 	var gesto := _tempo_repouso - INTERVALO_CHIFRE
 	if gesto >= 0:
-		_acao = Acao.CHIFRE
-		if gesto >= 0.52 and gesto - delta < 0.52:
-			som.emit("chifre")
-		_quadro = _indice(gesto, DURACAO_CHIFRE, QUADROS_CHIFRE)
+		if gesto-delta < 0:
+			_gesto_repouso = 1-_gesto_repouso
+		var duracao_gesto := DURACAO_CHIFRE if _gesto_repouso==0 else DURACAO_GESTO_VARIANTE
+		if gesto < duracao_gesto:
+			_acao = Acao.CHIFRE
+			if gesto >= 0.52 and gesto - delta < 0.52:
+				som.emit("chifre")
+			_quadro = _indice(gesto, duracao_gesto, QUADROS_CHIFRE)
+		else:
+			_acao = Acao.REPOUSO
+			_quadro = _indice(fmod(_tempo_repouso, CICLO_REPOUSO_NOVO if personagem_id==1 else CICLO_REPOUSO), CICLO_REPOUSO_NOVO if personagem_id==1 else CICLO_REPOUSO, QUADROS_REPOUSO)
 	else:
 		_acao = Acao.REPOUSO
-		_quadro = _indice(fmod(_tempo_repouso, CICLO_REPOUSO), CICLO_REPOUSO, QUADROS_REPOUSO)
+		var ciclo_repouso := CICLO_REPOUSO_NOVO if personagem_id==1 else CICLO_REPOUSO
+		_quadro = _indice(fmod(_tempo_repouso, ciclo_repouso), ciclo_repouso, QUADROS_REPOUSO)
 
 
 func _atualizar_sprite() -> void:
+	var animacao: StringName = _animacao_atual()
+	if not _sprite.sprite_frames.has_animation(animacao):
+		animacao = &"repouso_frente" if personagem_id==1 else StringName(["repouso_", "corrida_", "corrida_", "chifre_"][_acao] + VISTAS[_rumo])
+	_sprite.animation = animacao
+	var total := maxi(1,_sprite.sprite_frames.get_frame_count(animacao))
+	var ciclo := QUADROS_CORRIDA if _acao in [Acao.CORRIDA,Acao.APOIO] else (QUADROS_CHIFRE if _acao==Acao.CHIFRE else QUADROS_REPOUSO)
+	_sprite.frame = mini(total-1,floori(float(_quadro)*total/maxi(ciclo,1)))
+	if personagem_id==1:
+		var em_diagonal := _acao in [Acao.CORRIDA,Acao.APOIO] and _rumo in [Rumo.SUDESTE,Rumo.SUDOESTE,Rumo.NORDESTE,Rumo.NOROESTE]
+		# As folhas diagonais fornecidas apontam para o lado oposto ao esperado;
+		# espelhar as diagonais da direita corrige a orientação sem afetar as laterais.
+		_sprite.flip_h = (_rumo in [Rumo.SUDESTE,Rumo.NORDESTE]) if em_diagonal else (_acao in [Acao.CORRIDA,Acao.APOIO] and _rumo in [Rumo.SUDOESTE,Rumo.NOROESTE])
+		_ajustar_sprite(animacao)
+	else:
+		_sprite.flip_h = _rumo in INVERTIDAS
+		_ajustar_sprite(animacao)
+
+
+func _ajustar_sprite(animacao: StringName) -> void:
+	# Todas as poses novas são normalizadas no mesmo quadro e na mesma escala.
+	# Assim, virar, correr ou gesticular não muda o tamanho nem a linha dos pés.
+	_sprite.scale = Vector2(.49,.49)
+	_sprite.offset = Vector2(0,-134)
+
+
+func _animacao_atual() -> StringName:
+	if personagem_id==1:
+		if _acao in [Acao.CORRIDA,Acao.APOIO]:
+			match _rumo:
+				Rumo.LESTE: return &"corrida_direita"
+				Rumo.OESTE: return &"corrida_esquerda"
+				Rumo.SUL: return &"corrida_frente"
+				Rumo.SUDESTE,Rumo.SUDOESTE: return &"corrida_diagonal_baixo"
+				Rumo.NORTE: return &"corrida_costas"
+				Rumo.NORDESTE,Rumo.NOROESTE: return &"corrida_diagonal_cima"
+		if _acao==Acao.CHIFRE:
+			return &"repouso_gesto_1" if _gesto_repouso==0 else &"repouso_gesto_2"
+		return &"repouso_frente"
 	var prefixo: String = ["repouso_", "corrida_", "corrida_", "chifre_"][_acao]
-	_sprite.animation = prefixo + VISTAS[_rumo]
-	_sprite.frame = _quadro
-	_sprite.flip_h = _rumo in INVERTIDAS
+	return StringName(prefixo + VISTAS[_rumo])
 
 func _draw() -> void:
 	draw_set_transform(Vector2(0, 1-elevacao), 0.0, Vector2(RAIOS_SOMBRA[_rumo] / 11.0, 1.0))

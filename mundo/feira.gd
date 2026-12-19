@@ -150,7 +150,8 @@ func comprar(id: int) -> bool:
 	return comprar_local(id)
 
 func comprar_local(id: int) -> bool:
-	if renovar(int(Time.get_unix_time_from_system())) or not id in range(IDS.size()) or impedimento(id)!="":
+	renovar(int(Time.get_unix_time_from_system()))
+	if not id in range(IDS.size()) or impedimento(id)!="":
 		return false
 	if id==4:
 		pets.estoque.append(cor)

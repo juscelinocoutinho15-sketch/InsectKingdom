@@ -30,8 +30,23 @@ func _ready() -> void:
 	painel.ritmo_alterado.connect(func(valor: float): besouro.ritmo = valor)
 	painel.direcional_movido.connect(func(direcao: Vector2): besouro.direcao_toque = direcao)
 	painel.reinicio_solicitado.connect(_reiniciar)
+	painel.sair_solicitado.connect(_salvar_e_sair)
 	painel.colisoes_alteradas.connect($MostrarColisoes.set_visible)
 	painel.atualizar(besouro)
+
+
+func _salvar_e_sair() -> void:
+	if $Bancadas.aberta >= 0:
+		$Bancadas._fechar()
+	$Bancadas._salvar(false)
+	if not $Bancadas.salvo:
+		painel.informar_falha_salvamento()
+		return
+	var rede = get_node_or_null("Cooperativo")
+	if rede and rede.canal:
+		rede._desligar()
+	get_tree().paused = false
+	get_tree().quit()
 
 
 func _marcar_solo(ponto: Vector2, forca: float) -> void:

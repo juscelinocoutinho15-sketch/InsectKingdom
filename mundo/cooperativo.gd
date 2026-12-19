@@ -15,6 +15,7 @@ var sala_fluxo := -2
 var canal: ENetMultiplayerPeer
 var jogadores := {}
 var ordem := {}
+var personagens_jogadores := {}
 var codigo := ""
 var servidor := false
 var painel := PanelContainer.new()
@@ -178,6 +179,7 @@ func hospedar(ip := "*") -> void:
 	copiar_codigo.disabled = false
 	jogadores[1] = b
 	ordem[1] = 0
+	personagens_jogadores[1] = b.personagem_id
 	datos_pets[1] = _dados_pets_locais()
 	mensagem.text = "Código %s   •   Envie também o seu IP do Radmin ao amigo. Apenas o anfitrião marca a expedição."%codigo
 	if ip!="*":
@@ -196,7 +198,7 @@ func entrar(ip: String, chave: String) -> void:
 
 func _conectado() -> void:
 	if canal and not servidor:
-		_pedir.rpc_id(1,codigo)
+		_pedir.rpc_id(1,codigo,b.personagem_id)
 
 func _aguardar(id: int) -> void:
 	if servidor:
@@ -205,10 +207,10 @@ func _aguardar(id: int) -> void:
 func _publicar_grupo() -> void:
 	for id in jogadores:
 		if id!=1:
-			_grupo.rpc_id(id,ordem)
+			_grupo.rpc_id(id,ordem,personagens_jogadores)
 
 @rpc("any_peer","call_remote","reliable")
-func _pedir(chave: String) -> void:
+func _pedir(chave: String, personagem_id: int) -> void:
 	if not servidor:
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -220,16 +222,17 @@ func _pedir(chave: String) -> void:
 	var n := 1
 	while n in ordem.values():
 		n += 1
-	_adicionar(id,n)
+	_adicionar(id,n,personagem_id)
 	_publicar_grupo()
 	_legenda()
 
-func _adicionar(id: int, n: int) -> void:
+func _adicionar(id: int, n: int, personagem_id := 0) -> void:
 	if exp.equipe.get_child_count()==0:
 		exp.adicionar_jogador(b,exp.lab.pets)
 	var j := ATOR.instantiate() as Besouro
 	j.remoto = true
 	j.replica = not servidor
+	j.definir_personagem(clampi(int(personagem_id),0,1))
 	mascaras_originais[j] = j.collision_mask
 	j.collision_mask |= 2
 	j.position = Vector2(1412+70*n,555)
@@ -245,6 +248,7 @@ func _adicionar(id: int, n: int) -> void:
 		datos_pets[id] = []
 	jogadores[id] = j
 	ordem[id] = n
+	personagens_jogadores[id] = j.personagem_id
 	prontos[id] = -1
 	_identificar(j,n)
 
@@ -276,11 +280,12 @@ func _identificar(j: Besouro,n: int) -> void:
 			marcadores[j].add_theme_color_override("font_color",placa.cor)
 
 @rpc("authority","call_remote","reliable")
-func _grupo(ids: Dictionary) -> void:
+func _grupo(ids: Dictionary, tipos: Dictionary) -> void:
 	if not canal or servidor or not multiplayer.get_unique_id() in ids:
 		return
 	exp.visitante = true
 	b.replica = true
+	b.definir_personagem(clampi(int(tipos.get(multiplayer.get_unique_id(),b.personagem_id)),0,1))
 	inventario()
 	for id in jogadores.keys():
 		if id not in ids:
@@ -289,8 +294,9 @@ func _grupo(ids: Dictionary) -> void:
 		if id==multiplayer.get_unique_id():
 			jogadores[id] = b
 			ordem[id] = ids[id]
+			personagens_jogadores[id] = b.personagem_id
 		elif not id in jogadores:
-			_adicionar(id,ids[id])
+			_adicionar(id,ids[id],tipos.get(id,0))
 	_identificar(b,ids[multiplayer.get_unique_id()])
 	_enviar_pets.rpc_id(1,_dados_pets_locais())
 	_abrir(false)
@@ -321,6 +327,7 @@ func _remover(id: int) -> void:
 	var j: Besouro = jogadores[id]
 	prontos.erase(id)
 	ordem.erase(id)
+	personagens_jogadores.erase(id)
 	jogadores.erase(id)
 	datos_pets.erase(id)
 	if j==b:
@@ -385,6 +392,7 @@ func _desligar() -> void:
 				pet.queue_free()
 	pets_remotos.clear()
 	datos_pets.clear()
+	personagens_jogadores.clear()
 	if marcadores.has(b):
 		_identificar(b,0)
 		marcadores[b].queue_free()
@@ -631,14 +639,28 @@ func solicitar_compra(item_id: int) -> bool:
 @rpc("any_peer","call_remote","reliable")
 func _pedir_compra(item_id: int) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if not servidor or not id in jogadores or exp.sala!=exp.Rota.ESPECIAL or get_tree().paused:
+	if not servidor or not id in jogadores:
+		return
+	if exp.sala!=exp.Rota.ESPECIAL or get_tree().paused or item_id not in range(jogadores[id].feira.IDS.size()):
+		push_warning("Compra cooperativa recusada: sala, pausa ou item inválido. peer=%d sala=%d item=%d"%[id,exp.sala,item_id])
+		_compra_recusada.rpc_id(id,item_id)
 		return
 	var j: Besouro = jogadores[id]
 	var vendedor = exp.terreno.mercado
 	if not is_instance_valid(vendedor) or not vendedor.pode_comprar_jogador(j):
+		push_warning("Compra cooperativa recusada: jogador fora do alcance do mercador. peer=%d"%id)
+		_compra_recusada.rpc_id(id,item_id)
 		return
 	var ok: bool = j.feira.comprar_local(item_id)
 	_enviar_estado_compra.rpc_id(id,ok,item_id,j.feira.seiva,_vetor_estoque(j.feira),_vetor_inventario(j),j.feira.cor)
+
+@rpc("authority","call_remote","reliable")
+func _compra_recusada(item_id: int) -> void:
+	if not exp.visitante:
+		return
+	var vendedor = exp.terreno.mercado
+	if is_instance_valid(vendedor) and is_instance_valid(vendedor.loja):
+		vendedor.loja.resultado_compra(false,item_id)
 
 func _vetor_estoque(feira) -> PackedInt32Array:
 	var dados := PackedInt32Array()
@@ -656,7 +678,11 @@ func _vetor_inventario(j: Besouro) -> PackedInt32Array:
 
 @rpc("authority","call_remote","reliable")
 func _enviar_estado_compra(ok: bool,item_id: int,saldo: int,estoque: PackedInt32Array,itens: PackedInt32Array,cor_ovo: int) -> void:
-	if not exp.visitante or estoque.size()!=b.feira.IDS.size() or itens.size()!=6:
+	if not exp.visitante:
+		return
+	if estoque.size()!=b.feira.IDS.size() or itens.size()!=6:
+		push_warning("Resposta de compra inválida: estoque=%d inventário=%d"%[estoque.size(),itens.size()])
+		_compra_recusada(item_id)
 		return
 	b.feira.seiva = saldo
 	b.feira.estoque.clear()

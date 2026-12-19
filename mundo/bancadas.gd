@@ -39,7 +39,9 @@ var lista := VBoxContainer.new()
 
 func _ready() -> void:
 	var dados := ConfigFile.new()
-	if dados.load(arquivo) == OK:
+	var encontrou_save := dados.load(arquivo) == OK
+	b.definir_personagem(clampi(int(dados.get_value("jogador","personagem",0)),0,1))
+	if encontrou_save:
 		pontos = maxi(0,int(dados.get_value("lab","pontos",3)))
 		presente_teste_recebido = bool(dados.get_value("teste","presente_sala_especial",false))
 		for i in ESTUDOS.size():
@@ -61,7 +63,7 @@ func _ready() -> void:
 		visor.position = Vector2(x,139)
 		mapa.add_child(visor)
 		visores.append(visor)
-	if nasceu or (not dados.has_section("slimes") and get_tree().current_scene == get_parent()):
+	if nasceu or (encontrou_save and not dados.has_section("slimes")):
 		_salvar()
 	else:
 		_atualizar_pets()
@@ -107,6 +109,7 @@ func _salvar(atualizar_pets := true) -> void:
 	var dados := ConfigFile.new()
 	if FileAccess.file_exists(arquivo):
 		dados.load(arquivo)
+	dados.set_value("jogador","personagem",b.personagem_id)
 	dados.set_value("lab","pontos",pontos)
 	dados.set_value("teste","presente_sala_especial",presente_teste_recebido)
 	b.feira.gravar(dados)

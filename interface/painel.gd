@@ -5,10 +5,12 @@ signal reinicio_solicitado
 signal colisoes_alteradas(visiveis: bool)
 signal ritmo_alterado(valor: float)
 signal direcional_movido(direcao: Vector2)
+signal sair_solicitado
 
 const ICONE_JANELA := preload("res://interface/icones/janela.svg")
 const ICONE_TELA_CHEIA := preload("res://interface/icones/tela_cheia.svg")
 const VideoConfig := preload("res://interface/video_config.gd")
+const TEMA := preload("res://interface/tema.tres")
 
 @export var mostrar_direcional := false  ## Permite testar o direcional no computador.
 var treino_disponivel := true
@@ -53,6 +55,7 @@ func _ready() -> void:
 	%Continuar.pressed.connect(_alternar_pausa)
 	%Reiniciar.pressed.connect(_reiniciar)
 	%ReiniciarPausa.pressed.connect(_reiniciar)
+	_adicionar_botao_saida()
 	%TelaCheia.pressed.connect(_alternar_tela)
 	%Colisoes.toggled.connect(colisoes_alteradas.emit)
 	%Ritmo.value_changed.connect(_definir_ritmo)
@@ -74,6 +77,39 @@ func _ready() -> void:
 		%Menu.visible = false
 		%Teclas.visible = true
 		bloquear_mundo("configuracao_inicial",true)
+
+
+func _adicionar_botao_saida() -> void:
+	var itens := %Menu.get_node("Itens") as VBoxContainer
+	itens.add_child(HSeparator.new())
+	var sair := Button.new()
+	sair.text = "Salvar e fechar o jogo"
+	sair.tooltip_text = "Gravar o progresso deste jogador e encerrar"
+	sair.custom_minimum_size = Vector2(340,62)
+	sair.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sair.theme_type_variation = &"Principal"
+	sair.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	itens.add_child(sair)
+	var confirmar := ConfirmationDialog.new()
+	confirmar.title = "Salvar e sair?"
+	confirmar.dialog_text = "O progresso local será salvo antes de fechar. Se você for o anfitrião, os outros jogadores serão desconectados."
+	confirmar.theme = TEMA
+	confirmar.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(confirmar)
+	confirmar.get_ok_button().text = "Salvar e fechar"
+	confirmar.get_cancel_button().text = "Continuar jogando"
+	sair.pressed.connect(confirmar.popup_centered.bind(Vector2i(760,280)))
+	confirmar.confirmed.connect(sair_solicitado.emit)
+
+
+func informar_falha_salvamento() -> void:
+	var aviso := AcceptDialog.new()
+	aviso.title = "Save não concluído"
+	aviso.dialog_text = "Não foi possível gravar o progresso. O jogo continua aberto para você tentar novamente."
+	aviso.theme = TEMA
+	aviso.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(aviso)
+	aviso.popup_centered(Vector2i(680,220))
 
 
 func _configurar_volume(barra: HSlider, legenda: Label, nome: String) -> void:
